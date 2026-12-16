@@ -31,7 +31,7 @@ public sealed class AppSettings
     public string LogLevel { get; set; } = "Information";
 
     /// <summary>自动更新的 GitHub 仓库,格式 "owner/repo";留空则不检查更新。</summary>
-    public string? UpdateRepo { get; set; }
+    public string? UpdateRepo { get; set; } = "Galaxy-Lyh/EnvManager";
 
     /// <summary>更新通道:"stable"(仅正式版)或 "prerelease"(含预发布)。</summary>
     public string UpdateChannel { get; set; } = "stable";
