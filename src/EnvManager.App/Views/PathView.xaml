@@ -1,0 +1,485 @@
+<UserControl x:Class="EnvManager.App.Views.PathView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EnvManager.App.Services">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <svc:NullOrEmptyToVisibilityConverter x:Key="NullEmpty2Vis"/>
+        <svc:InverseBoolToVisibilityConverter x:Key="InvBool2Vis"/>
+
+        <Style x:Key="Pill2" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PillBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                                <Setter TargetName="Root" Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="IconMini" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="2,0,0,0"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="5" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="IssueBadge">
+            <Border CornerRadius="8" Padding="8,2" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding IssueText}" FontSize="11">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+        </DataTemplate>
+
+        <!-- 单条 PATH 条目行 -->
+        <DataTemplate x:Key="PathRowTemplate">
+            <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,0,0,1" Padding="2,7"
+                    Background="Transparent" AllowDrop="True">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28"/>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="132"/>
+                    </Grid.ColumnDefinitions>
+
+                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
+                              Foreground="{DynamicResource Text2Brush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Index}" FontSize="12" FontFamily="Consolas"
+                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+
+                    <!-- 原始条目(显示/编辑两态) -->
+                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Raw}" FontSize="12" FontFamily="Consolas"
+                                   Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" ToolTip="{Binding Raw}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBox Text="{Binding EditBuffer, UpdateSourceTrigger=PropertyChanged}"
+                                 FontSize="12" FontFamily="Consolas"
+                                 Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                 CaretBrush="{DynamicResource TextBrush}"
+                                 BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Padding="6,3"
+                                 Visibility="{Binding IsEditing, Converter={StaticResource Bool2Vis}}"
+                                 LostFocus="OnEditLostFocus" KeyDown="OnEditKeyDown"/>
+                    </Grid>
+
+                    <TextBlock Grid.Column="3" Text="{Binding Expanded}" FontSize="12" FontFamily="Consolas"
+                               Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               ToolTip="{Binding Expanded}"/>
+
+                    <ContentControl Grid.Column="4" Content="{Binding}" ContentTemplate="{StaticResource IssueBadge}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Left"/>
+
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconMini}" Content="&#xE70F;" ToolTip="{DynamicResource vbEdit}"
+                                Command="{Binding BeginEditCommand}"/>
+                        <Button Style="{StaticResource IconMini}" Content="&#xE74A;" ToolTip="{DynamicResource ptMoveUp}"
+                                Command="{Binding MoveUpCommand}"/>
+                        <Button Style="{StaticResource IconMini}" Content="&#xE74B;" ToolTip="{DynamicResource ptMoveDown}"
+                                Command="{Binding MoveDownCommand}"/>
+                        <Button Style="{StaticResource IconMini}" Content="&#xE74D;" ToolTip="{DynamicResource vbDelete}"
+                                Command="{Binding DeleteCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource ptTitle}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource ptDesc}"/>
+        </StackPanel>
+
+        <!-- 工具行 -->
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                        BorderThickness="1" CornerRadius="8" Padding="10,0" Height="30" Width="240">
+                    <Grid>
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <Grid Margin="22,0,0,0">
+                            <TextBlock Text="{DynamicResource ptSearchPlaceholder}" FontSize="13"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SearchText}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                     Background="Transparent" BorderThickness="0" FontSize="13"
+                                     Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
+                                     VerticalContentAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+                <ToggleButton Style="{StaticResource Pill2}" Margin="10,0,0,0" Content="{DynamicResource ptIssuesOnly}"
+                              IsChecked="{Binding IssuesOnly}"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Text="{DynamicResource ptDiagOrder}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptClean}"
+                        Command="{Binding SuggestCleanCommand}" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptSave}"
+                        Command="{Binding SaveDraftCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding HasDraft, Converter={StaticResource Bool2Vis}}"/>
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptDiscard}"
+                        Command="{Binding DiscardDraftCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding HasDraft, Converter={StaticResource Bool2Vis}}"/>
+                <Button Style="{StaticResource IconButtonStyle}" Command="{Binding RefreshCommand}"
+                        ToolTip="{DynamicResource vbRefresh}" Content="&#xE72C;"
+                        FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 警告/分析状态 -->
+        <Border Grid.Row="2" Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,12,0,0"
+                Visibility="{Binding HasWarning, Converter={StaticResource Bool2Vis}}">
+            <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap" Text="{Binding Warning}"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+            <StackPanel>
+                <!-- 系统 PATH -->
+                <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource BadgeStyle}">
+                                    <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vbSystem}"/>
+                                </Border>
+                                <TextBlock Text="Path" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0"
+                                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource ptDraftOn}" FontSize="11" Margin="10,0,0,0"
+                                           Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"
+                                           Visibility="{Binding HasSystemDraft, Converter={StaticResource Bool2Vis}}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptRawEdit}"
+                                        Command="{Binding BeginRawEditCommand}" CommandParameter="System" Margin="0,0,8,0"
+                                        Visibility="{Binding RawEditingSystem, Converter={StaticResource InvBool2Vis}}"/>
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptDeleteSelected}"
+                                        Command="{Binding DeleteSelectedCommand}" CommandParameter="System"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- 系统标准目录缺失警告 + 一键恢复 -->
+                        <Border Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,10,0,0"
+                                Visibility="{Binding HasSystemPathWarning, Converter={StaticResource Bool2Vis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource WarnBadgeText}" FontSize="12"
+                                           TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Text="{Binding SystemPathWarningText}"/>
+                                <Button Grid.Column="1" Style="{StaticResource PillBtn}" Margin="12,0,0,0"
+                                        VerticalAlignment="Center" Content="{DynamicResource ptSysRestore}"
+                                        Command="{Binding RestoreSystemDirsCommand}"/>
+                            </Grid>
+                        </Border>
+                        <!-- 列表编辑模式 -->
+                        <StackPanel Visibility="{Binding RawEditingSystem, Converter={StaticResource InvBool2Vis}}">
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBox Text="{Binding NewSystemEntry, UpdateSourceTrigger=PropertyChanged}" Width="420"
+                                     Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                                     BorderThickness="1" Padding="8,5" FontFamily="Consolas" FontSize="12"
+                                     VerticalContentAlignment="Center"/>
+                            <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptAdd}" Margin="8,0,0,0"
+                                    Command="{Binding AddSystemEntryCommand}"/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding SystemRows}" Margin="0,10,0,0"
+                                      AllowDrop="True">
+                            <ItemsControl.ItemTemplate>
+                                <StaticResource ResourceKey="PathRowTemplate"/>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                                   Text="{DynamicResource ptEmpty}"
+                                   Visibility="{Binding SystemRows.Count, Converter={StaticResource InvBool2Vis}}"/>
+                        </StackPanel>
+                        <!-- 原始文本模式 -->
+                        <StackPanel Visibility="{Binding RawEditingSystem, Converter={StaticResource Bool2Vis}}">
+                            <TextBox Text="{Binding RawTextSystem, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
+                                     AcceptsReturn="True" MinHeight="200" MaxHeight="380"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                                     Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                                     BorderThickness="1" Padding="8,6"/>
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="{DynamicResource ptRawHint}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptRawApply}"
+                                        Command="{Binding ApplyRawEditCommand}" CommandParameter="System"/>
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vbCancel}" Margin="8,0,0,0"
+                                        Command="{Binding CancelRawEditCommand}" CommandParameter="System"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 用户 PATH -->
+                <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,14,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource BadgeStyle}">
+                                    <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vbUser}"/>
+                                </Border>
+                                <TextBlock Text="Path" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0"
+                                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource ptDraftOn}" FontSize="11" Margin="10,0,0,0"
+                                           Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"
+                                           Visibility="{Binding HasUserDraft, Converter={StaticResource Bool2Vis}}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptRawEdit}"
+                                        Command="{Binding BeginRawEditCommand}" CommandParameter="User" Margin="0,0,8,0"
+                                        Visibility="{Binding RawEditingUser, Converter={StaticResource InvBool2Vis}}"/>
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource ptDeleteSelected}"
+                                        Command="{Binding DeleteSelectedCommand}" CommandParameter="User"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- 列表编辑模式 -->
+                        <StackPanel Visibility="{Binding RawEditingUser, Converter={StaticResource InvBool2Vis}}">
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBox Text="{Binding NewUserEntry, UpdateSourceTrigger=PropertyChanged}" Width="420"
+                                     Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                                     BorderThickness="1" Padding="8,5" FontFamily="Consolas" FontSize="12"
+                                     VerticalContentAlignment="Center"/>
+                            <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptAdd}" Margin="8,0,0,0"
+                                    Command="{Binding AddUserEntryCommand}"/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding UserRows}" Margin="0,10,0,0" AllowDrop="True">
+                            <ItemsControl.ItemTemplate>
+                                <StaticResource ResourceKey="PathRowTemplate"/>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                                   Text="{DynamicResource ptEmpty}"
+                                   Visibility="{Binding UserRows.Count, Converter={StaticResource InvBool2Vis}}"/>
+                        </StackPanel>
+                        <!-- 原始文本模式 -->
+                        <StackPanel Visibility="{Binding RawEditingUser, Converter={StaticResource Bool2Vis}}">
+                            <TextBox Text="{Binding RawTextUser, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
+                                     AcceptsReturn="True" MinHeight="200" MaxHeight="380"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                                     Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                                     BorderThickness="1" Padding="8,6"/>
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="{DynamicResource ptRawHint}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptRawApply}"
+                                        Command="{Binding ApplyRawEditCommand}" CommandParameter="User"/>
+                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vbCancel}" Margin="8,0,0,0"
+                                        Command="{Binding CancelRawEditCommand}" CommandParameter="User"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 命令优先级分析 -->
+                <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,14,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource ptCmdTitle}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Style="{StaticResource MutedText}" Margin="10,2,0,0" Text="{DynamicResource ptCmdDesc}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBox Text="{Binding CommandName, UpdateSourceTrigger=PropertyChanged}" Width="240"
+                                     Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                                     BorderThickness="1" Padding="8,5" FontFamily="Consolas" FontSize="12"
+                                     VerticalContentAlignment="Center" KeyDown="OnCmdKeyDown"/>
+                            <Button Style="{StaticResource PillBtn}" Content="{DynamicResource ptCmdCheck}" Margin="8,0,0,0"
+                                    Command="{Binding ResolveCommandCommand}"/>
+                        </StackPanel>
+                        <TextBlock Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Text2Brush}" Text="{Binding CommandSummary}"
+                                   Visibility="{Binding CommandChecked, Converter={StaticResource Bool2Vis}}"/>
+                        <ItemsControl ItemsSource="{Binding CommandHits}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,0,0,1" Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="90"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" CornerRadius="8" Padding="8,2" BorderThickness="1"
+                                                    HorizontalAlignment="Left">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsWinner}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding StatusText}" FontSize="11">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsWinner}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                       VerticalAlignment="Center">
+                                                <Run Text="{Binding ScopeText, Mode=OneWay}"/><Run Text=" #"/><Run Text="{Binding Index, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="2" Text="{Binding FilePath}" FontSize="12" FontFamily="Consolas"
+                                                       Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"
+                                                       ToolTip="{Binding FilePath}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,10,0,0"
+                                Visibility="{Binding CommandManagerWarning, Converter={StaticResource NullEmpty2Vis}}">
+                            <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap"
+                                       Text="{Binding CommandManagerWarning}"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

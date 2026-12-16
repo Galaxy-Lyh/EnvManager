@@ -1,0 +1,376 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using EnvManager.App.Services;
+using EnvManager.App.ViewModels;
+using EnvManager.Core.Environment;
+using EnvManager.Core.Install;
+using EnvManager.Core.Settings;
+using EnvManager.Core.Tools;
+using EnvManager.Windows;
+using Serilog;
+
+namespace EnvManager.App.Views;
+
+/// <summary>环境检测页的页内"下载安装"对话框:选版本 + 选下载源 → 下载/校验/解压安装 →
+/// 自动写 HOME 与用户 PATH(可撤销事务)。安装包保留在用户选定的下载目录。</summary>
+public partial class ToolInstallDialog : Window
+{
+    private static readonly HttpClient Http = CreateHttp();
+    private static bool _aclApplied;
+
+    private readonly ToolSpec _spec;
+    private readonly InteractiveUserResult _user;
+    private readonly IEnvironmentRepository _repository;
+    private readonly EnvTransactionRunner _runner;
+    private readonly ReleaseService _releases = new(Http);
+    private readonly ToolInstaller _installer;
+    private readonly ObservableCollection<ReleaseItem> _items = [];
+    private CancellationTokenSource? _cts;
+    private bool _busy;
+    private bool _mirrorInit;
+
+    /// <summary>安装成功后的提示语(含 PATH 写入失败的场景),供检测页展示。</summary>
+    public string? ResultNote { get; private set; }
+
+    public ToolInstallDialog(
+        ToolSpec spec,
+        InteractiveUserResult user,
+        IEnvironmentRepository repository,
+        EnvTransactionRunner runner)
+    {
+        InitializeComponent();
+        _spec = spec;
+        _user = user;
+        _repository = repository;
+        _runner = runner;
+        var commonData = System.Environment.GetFolderPath(
+            System.Environment.SpecialFolder.CommonApplicationData);
+        _installer = new ToolInstaller(
+            Http,
+            Path.Combine(commonData, "EnvManager", "Tools"),
+            VersionsViewModel.DefaultDownloadFolder(commonData));
+
+        Title = string.Format(UiResources.T("diTitle"), spec.Name);
+        TitleText.Text = Title;
+        DescText.Text = string.Format(UiResources.T("diDesc"), spec.Name, spec.HomeVar);
+        VersionLabel.Text = UiResources.T("diVersionLabel");
+        MirrorLabel.Text = UiResources.T("vrMirrorLabel");
+        InstallButton.Content = UiResources.T("diInstallBtn");
+
+        VersionList.ItemsSource = _items;
+        MirrorBox.ItemsSource = new[] { UiResources.T("vrMirrorOfficial"), UiResources.T("vrMirrorCn") };
+        _mirrorInit = true;
+        MirrorBox.SelectedIndex = VersionsViewModel.MirrorIndexOf(spec.Key);
+        _mirrorInit = false;
+
+        LoadingText.Text = UiResources.T("vrReleasesLoading");
+        Loaded += (_, _) => _ = LoadReleasesAsync();
+    }
+
+    private static HttpClient CreateHttp()
+    {
+        var c = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) EnvManager/0.1");
+        return c;
+    }
+
+    private async Task LoadReleasesAsync()
+    {
+        _items.Clear();
+        LoadingText.Visibility = Visibility.Visible;
+        LoadingText.Text = UiResources.T("vrReleasesLoading");
+        try
+        {
+            var s = SettingsStore.Load();
+            var list = await _releases.GetReleasesAsync(
+                _spec.Key, s.NodeMirrorBase, s.MavenMirrorBase,
+                CancellationToken.None, s.JavaCnMirror);
+            foreach (var r in list)
+            {
+                _items.Add(new ReleaseItem(r));
+            }
+
+            if (list.Count == 0)
+            {
+                LoadingText.Text = UiResources.T("vrReleasesEmpty");
+            }
+            else
+            {
+                LoadingText.Visibility = Visibility.Collapsed;
+                VersionList.SelectedIndex = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            LoadingText.Text = $"{UiResources.T("vrReleasesFailed")}: {ex.Message}";
+            Log.Warning(ex, "对话框获取 {Tool} 版本列表失败", _spec.Key);
+        }
+    }
+
+    private void OnMirrorChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_mirrorInit || _busy)
+        {
+            return;
+        }
+
+        var idx = MirrorBox.SelectedIndex;
+        if (idx < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var s = SettingsStore.Load();
+            switch (_spec.Key)
+            {
+                case "node":
+                    s.NodeMirrorBase = idx == 1 ? DownloadSources.NodeCnBase : null;
+                    break;
+                case "maven":
+                    s.MavenMirrorBase = idx == 1 ? DownloadSources.MavenCnBase : null;
+                    break;
+                case "java":
+                    s.JavaCnMirror = idx == 1;
+                    break;
+            }
+
+            SettingsStore.Save(s);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "保存下载源选择失败");
+        }
+
+        _ = LoadReleasesAsync();
+    }
+
+    private async void OnInstall(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var item = VersionList.SelectedItem as ReleaseItem;
+        if (item is null)
+        {
+            SetStatus(UiResources.T("diPickVersion"));
+            return;
+        }
+
+        if (!_user.Success || _user.Sid is null)
+        {
+            SetStatus(UiResources.T("vrNoUser"));
+            return;
+        }
+
+        // 保存目录:首次询问一次并记住,后续直接复用
+        var saveDir = DownloadFolderPicker.PickOnce();
+        if (saveDir is null)
+        {
+            SetStatus(UiResources.T("vrCancelled"));
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        SetBusy(true);
+        StatusText.Visibility = Visibility.Collapsed;
+        ProgressPanel.Visibility = Visibility.Visible;
+        Bar.IsIndeterminate = true;
+        Bar.Value = 0;
+        ProgressText.Text = UiResources.T("vrStagePreparing");
+        try
+        {
+            var progress = new Progress<InstallProgress>(ApplyProgress);
+            var entry = await _installer.InstallAsync(item.R, _spec, progress, cts.Token, saveDir);
+            if (!_aclApplied)
+            {
+                _aclApplied = true;
+                var aclErr = ToolDirectoryAcl.TryApply(_installer.ToolsRoot);
+                if (aclErr is not null)
+                {
+                    Log.Warning("受管工具目录 ACL 设置失败:{Error}", aclErr);
+                }
+            }
+
+            Log.Information("页内安装完成:{Tool} {Version}:{Root}", _spec.Key, entry.Version, entry.Root);
+            InstalledVersion = entry.Version;
+
+            // 装完自动写 HOME + 用户 PATH(最小变更事务,可在历史页撤销)
+            try
+            {
+                await ApplyEnvAsync(entry.Root);
+                ResultNote = string.Format(UiResources.T("diDone"), _spec.Name, entry.Version);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "页内安装后写入 PATH 失败:{Root}", entry.Root);
+                ResultNote = string.Format(UiResources.T("diPathWriteFailed"), EnvErrorText.For(ex));
+            }
+
+            DialogResult = true;
+            Close();
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus(cts.IsCancellationRequested
+                ? UiResources.T("vrCancelled")
+                : $"{UiResources.T("vrNetFail")}: timeout/cancel");
+        }
+        catch (TargetExistsException)
+        {
+            SetStatus(UiResources.T("vrTargetExists"));
+        }
+        catch (HashMismatchException ex)
+        {
+            SetStatus($"{UiResources.T("vrHashMismatch")}. {ex.Message}");
+        }
+        catch (DiskSpaceException ex)
+        {
+            SetStatus($"{UiResources.T("vrDiskFull")}. {ex.Message}");
+        }
+        catch (PackageStructureException ex)
+        {
+            SetStatus($"{UiResources.T("vrBadPackage")}. {ex.Message}");
+        }
+        catch (ChecksumMissingException ex)
+        {
+            SetStatus($"{UiResources.T("vrChecksumMissing")}. {ex.Message}");
+        }
+        catch (HttpRequestException ex)
+        {
+            SetStatus($"{UiResources.T("vrNetFail")}: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
+            Log.Error(ex, "页内安装 {Tool} {Version} 失败", _spec.Key, item.Version);
+        }
+        finally
+        {
+            _cts.Dispose();
+            _cts = null;
+            SetBusy(false);
+            ProgressPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async Task ApplyEnvAsync(string root)
+    {
+        var snap = await ToolContextFactory.CreateAsync(_user, _repository);
+        var roots = (await Task.Run(() => VersionScanner.Scan(_spec, snap.Ctx)))
+            .Select(v => v.Root).ToList();
+        if (!roots.Any(r => PathParser.NormalizeForCompare(r) == PathParser.NormalizeForCompare(root)))
+        {
+            roots.Add(root);
+        }
+
+        var pathEntry = snap.UserPath;
+        var plan = SwitchPlanner.Plan(
+            _spec, root, roots,
+            PathParser.Split(pathEntry?.RawValue),
+            pathEntry?.Kind ?? EnvVarKind.ExpandString,
+            pathEntry?.RawValue,
+            snap.UserVar(_spec.HomeVar),
+            snap.Ctx.LookupVar, EnvVarScope.User);
+        if (plan is null)
+        {
+            return;
+        }
+
+        _runner.Execute(
+            string.Format(UiResources.T("diTxInstall"), _spec.Name, InstalledVersion ?? ""),
+            plan.ToChanges());
+        Log.Information("已把 {Tool} 写入用户 HOME/PATH:{Root}", _spec.Key, root);
+    }
+
+    /// <summary>安装成功但环境变量写入可能失败时也返回 true,提示语见 ResultNote。</summary>
+    public string? InstalledVersion { get; private set; }
+
+    private void ApplyProgress(InstallProgress p)
+    {
+        switch (p.Stage)
+        {
+            case InstallStage.Downloading:
+                Bar.IsIndeterminate = false;
+                if (p.BytesTotal is > 0 and var total)
+                {
+                    Bar.Value = p.BytesDone * 100.0 / total;
+                    var text = $"{VersionsViewModel.FormatBytes(p.BytesDone)} / {VersionsViewModel.FormatBytes(total)}";
+                    if (p.SpeedBps is > 0 and var speed)
+                    {
+                        text += " · " + VersionsViewModel.FormatBytes((long)speed) + "/s";
+                    }
+
+                    ProgressText.Text = text;
+                }
+                else
+                {
+                    ProgressText.Text = VersionsViewModel.FormatBytes(p.BytesDone);
+                }
+
+                break;
+            case InstallStage.Verifying:
+                Bar.IsIndeterminate = false;
+                Bar.Value = 100;
+                ProgressText.Text = UiResources.T("vrStageVerifying");
+                break;
+            case InstallStage.Extracting:
+                ProgressText.Text = UiResources.T("vrStageExtracting");
+                break;
+            case InstallStage.Finalizing:
+                ProgressText.Text = UiResources.T("vrStageFinalizing");
+                break;
+        }
+    }
+
+    private void SetBusy(bool value)
+    {
+        _busy = value;
+        InstallButton.IsEnabled = !value;
+        MirrorBox.IsEnabled = !value;
+        VersionList.IsEnabled = !value;
+        CancelButton.Content = value ? UiResources.T("vrCancel") : UiResources.T("vbCancel");
+    }
+
+    private void OnCancel(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            _cts?.Cancel();
+            CancelButton.IsEnabled = false;
+            return;
+        }
+
+        Close();
+    }
+
+    private void SetStatus(string message)
+    {
+        StatusText.Text = message;
+        StatusText.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>对话框版本行。</summary>
+    private sealed class ReleaseItem
+    {
+        public ReleaseItem(RemoteRelease release) => R = release;
+
+        public RemoteRelease R { get; }
+        public string Version => R.Version;
+        public string VersionText => R.Version;
+        public string InfoText => R.SizeBytes is > 0 and var size
+            ? $"{VersionsViewModel.FormatBytes(size)} · {R.SourceHost}"
+            : R.SourceHost;
+    }
+}

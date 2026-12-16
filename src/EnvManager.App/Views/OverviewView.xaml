@@ -1,0 +1,138 @@
+<UserControl x:Class="EnvManager.App.Views.OverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
+        <StackPanel>
+            <Grid>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource ovTitle}"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                               Text="{DynamicResource ovDesc}"/>
+                </StackPanel>
+                <Button Style="{StaticResource IconButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Command="{Binding RefreshCommand}" ToolTip="{DynamicResource ovRefresh}"
+                        Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+            </Grid>
+
+            <UniformGrid Columns="4" Margin="0,18,0,0">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource ovUserVars}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{Binding UserVarCount}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource ovSysVars}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{Binding SysVarCount}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource ovPathEntries}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{Binding PathEntryCount}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource ovIssues}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{Binding IssueCount}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IssueCount}" Value="0">
+                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovTools}" Margin="0,22,0,10"/>
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Java" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding JavaVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xECF0;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Node.js" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding NodeVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Maven" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding MavenVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovRecent}" Margin="0,22,0,10"/>
+            <Border Style="{StaticResource CardStyle}">
+                <Grid MinHeight="60">
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="13" VerticalAlignment="Center"
+                               Text="{DynamicResource ovNoRecent}"
+                               Visibility="{Binding HasNoRecent, Converter={StaticResource Bool2Vis}}"/>
+                    <ItemsControl ItemsSource="{Binding Recent}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,6">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="13" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis"
+                                               MaxWidth="480"/>
+                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource MutedBrush}"/>
+                                    <TextBlock Text="{Binding TimeText}" FontSize="12" Margin="12,0,0,0"
+                                               Foreground="{DynamicResource MutedBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+
+            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovQuick}" Margin="0,22,0,10"/>
+            <WrapPanel>
+                <Button Content="{DynamicResource navDetect}" Padding="14,7" Margin="0,0,10,0"
+                        Command="{Binding GoPageCommand}" CommandParameter="detect"/>
+                <Button Content="{DynamicResource navPath}" Padding="14,7" Margin="0,0,10,0"
+                        Command="{Binding GoPageCommand}" CommandParameter="path"/>
+                <Button Content="{DynamicResource navVersions}" Padding="14,7" Margin="0,0,10,0"
+                        Command="{Binding GoPageCommand}" CommandParameter="versions"/>
+                <Button Content="{DynamicResource navVariables}" Padding="14,7" Margin="0,0,10,0"
+                        Command="{Binding GoPageCommand}" CommandParameter="variables"/>
+                <Button Content="{DynamicResource navHistory}" Padding="14,7"
+                        Command="{Binding GoPageCommand}" CommandParameter="history"/>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

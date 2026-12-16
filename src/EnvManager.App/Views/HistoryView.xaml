@@ -1,0 +1,107 @@
+<UserControl x:Class="EnvManager.App.Views.HistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EnvManager.App.Services">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <svc:NullOrEmptyToVisibilityConverter x:Key="NullEmpty2Vis"/>
+        <svc:InverseBoolToVisibilityConverter x:Key="InvBool2Vis"/>
+        <Style x:Key="UndoButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="10" Padding="10,3" BorderThickness="1"
+                                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                                <Setter TargetName="Root" Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
+        <StackPanel>
+            <Grid>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource hsTitle}"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource hsDesc}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0"
+                            Command="{Binding OpenSnapshotsCommand}" ToolTip="{DynamicResource hsOpenSnapshots}"
+                            Content="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+                    <Button Style="{StaticResource IconButtonStyle}"
+                            Command="{Binding RefreshCommand}" ToolTip="{DynamicResource vbRefresh}"
+                            Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,14,0,0"
+                    Visibility="{Binding HasWarning, Converter={StaticResource Bool2Vis}}">
+                <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap"
+                           Text="{Binding Warning}"/>
+            </Border>
+
+            <!-- 空状态 -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,14,0,0" Padding="20,28"
+                    Visibility="{Binding HasItems, Converter={StaticResource InvBool2Vis}}">
+                <TextBlock Style="{StaticResource MutedText}" HorizontalAlignment="Center" Text="{DynamicResource hsEmpty}"/>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Items}" Margin="0,14,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource BadgeStyle}">
+                                            <TextBlock Style="{StaticResource BadgeText}" Text="{Binding ScopeText}"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding TitleText}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextBrush}" Margin="10,0,0,0"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding TimeText}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                        <Button Style="{StaticResource UndoButton}" Margin="12,0,0,0"
+                                                Content="{DynamicResource hsUndo}" IsEnabled="{Binding CanUndo}"
+                                                Command="{Binding UndoCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding ChangeLines}" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="12" FontFamily="Consolas"
+                                                       Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap"
+                                                       Margin="0,2,0,0"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{Binding BlockedText}" FontSize="12" Margin="0,8,0,0"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding BlockedText, Converter={StaticResource NullEmpty2Vis}}"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

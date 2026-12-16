@@ -1,0 +1,78 @@
+<Window x:Class="EnvManager.App.Views.ImportPreviewDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource impTitle}" Width="720" Height="580"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+    </Window.Resources>
+
+    <DockPanel Margin="18,14">
+        <!-- 摘要 -->
+        <TextBlock DockPanel.Dock="Top" x:Name="SummaryText" FontSize="13" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+
+        <!-- 策略选择 -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource CardStyle}" Padding="12,8" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource impStrategy}" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,12,0"/>
+                <RadioButton x:Name="RadioSkip" GroupName="strategy" Content="{DynamicResource impSkip}"
+                             FontSize="12" Checked="OnStrategyChanged" ToolTip="{DynamicResource impSkipHint}"/>
+                <RadioButton x:Name="RadioOverwrite" GroupName="strategy" Content="{DynamicResource impOverwrite}"
+                             FontSize="12" Margin="14,0,0,0" Checked="OnStrategyChanged" ToolTip="{DynamicResource impOverwriteHint}"/>
+                <RadioButton x:Name="RadioPathMerge" GroupName="strategy" Content="{DynamicResource impPathMerge}"
+                             FontSize="12" Margin="14,0,0,0" IsChecked="True" Checked="OnStrategyChanged"
+                             ToolTip="{DynamicResource impPathMergeHint}"/>
+                <RadioButton x:Name="RadioDraft" GroupName="strategy" Content="{DynamicResource impDraft}"
+                             FontSize="12" Margin="14,0,0,0" Checked="OnStrategyChanged"
+                             ToolTip="{DynamicResource impDraftHint}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 底部按钮 -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="{DynamicResource vbCancel}" MinWidth="84" Padding="10,6" Margin="0,0,10,0" Click="OnCancel"/>
+            <Button x:Name="ApplyButton" Content="{DynamicResource impApply}" MinWidth="104" Padding="10,6"
+                    Click="OnApply" IsDefault="True"/>
+        </StackPanel>
+
+        <!-- 差异列表 -->
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                BorderThickness="1" CornerRadius="8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Items" Margin="8,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,0,0,1" Padding="6,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="220"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding ActionText}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{Binding ActionBrush}" VerticalAlignment="Top"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding ScopeDisplay}" FontSize="11"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding OldText}" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasOld, Converter={StaticResource Bool2Vis}}"/>
+                                        <TextBlock Text="{Binding NewText}" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+</Window>

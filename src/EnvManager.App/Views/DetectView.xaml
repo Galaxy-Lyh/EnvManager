@@ -1,0 +1,254 @@
+<UserControl x:Class="EnvManager.App.Views.DetectView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EnvManager.App.Services">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <svc:NullOrEmptyToVisibilityConverter x:Key="NullEmpty2Vis"/>
+        <svc:InverseBoolToVisibilityConverter x:Key="InvBool2Vis"/>
+
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PillBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="ToolCardTemplate">
+            <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
+                                       TextWrapping="Wrap" ToolTip="{Binding PathText}"
+                                       Visibility="{Binding HasPath, Converter={StaticResource Bool2Vis}}">
+                                <Run Text="{Binding VersionText, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding PathText, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding HomeText}" FontSize="12" FontFamily="Consolas" Margin="0,3,0,0"
+                                       Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasHome, Converter={StaticResource Bool2Vis}}"/>
+                        </StackPanel>
+                        <Border CornerRadius="8" Padding="10,3" BorderThickness="1" VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Severity}" Value="ok">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding StatusText}" FontSize="12">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Severity}" Value="ok">
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding ReasonText}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}"
+                               Visibility="{Binding HasReason, Converter={StaticResource Bool2Vis}}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource dtDownload}"
+                                Margin="0,0,8,0"
+                                Command="{Binding DataContext.DownloadToolCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding CanDownload, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource dtFixPath}"
+                                Command="{Binding DataContext.FixPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding CanFix, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="&#xE8B7;" ToolTip="{DynamicResource dtOpenFolder}"
+                                FontFamily="Segoe MDL2 Assets" FontSize="12" Padding="8,4" Margin="8,0,0,0"
+                                Click="OnOpenFolder"
+                                Visibility="{Binding HasPath, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="&#xE8C8;" ToolTip="{DynamicResource dtCopyPath}"
+                                FontFamily="Segoe MDL2 Assets" FontSize="12" Padding="8,4" Margin="4,0,0,0"
+                                Click="OnCopyPath"
+                                Visibility="{Binding HasPath, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ServiceCardTemplate">
+            <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="{Binding Name}" FontSize="12" FontFamily="Consolas"
+                                           Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{DynamicResource svLblStartType}" FontSize="12" Margin="14,0,0,0"
+                                           Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Text="{Binding StartTypeText}" FontSize="12" Margin="4,0,0,0"
+                                           Foreground="{DynamicResource Text2Brush}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border CornerRadius="8" Padding="10,3" BorderThickness="1" VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Severity}" Value="ok">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding StateText}" FontSize="12">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Severity}" Value="ok">
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="warn">
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="danger">
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding Note}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}"
+                               Visibility="{Binding HasNote, Converter={StaticResource Bool2Vis}}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource svStart}"
+                                Command="{Binding StartCommand}"
+                                Visibility="{Binding CanStart, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource svStop}" Margin="8,0,0,0"
+                                Command="{Binding StopCommand}"
+                                Visibility="{Binding CanStop, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource svRestart}" Margin="8,0,0,0"
+                                Command="{Binding RestartCommand}"
+                                Visibility="{Binding CanRestart, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource dtTitle}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource dtDesc}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource dtDetecting}" FontSize="12"
+                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                           Visibility="{Binding IsDetecting, Converter={StaticResource Bool2Vis}}"/>
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dtCancel}" Margin="12,0,0,0"
+                        Command="{Binding CancelCommand}"
+                        Visibility="{Binding IsDetecting, Converter={StaticResource Bool2Vis}}"/>
+            </StackPanel>
+            <Button Style="{StaticResource PillBtn}" Content="{DynamicResource dtRedetect}" HorizontalAlignment="Right"
+                    Command="{Binding DetectCommand}"
+                    Visibility="{Binding IsIdle, Converter={StaticResource Bool2Vis}}"/>
+        </Grid>
+
+        <Border Grid.Row="2" Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,12,0,0"
+                Visibility="{Binding HasWarning, Converter={StaticResource Bool2Vis}}">
+            <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap" Text="{Binding Warning}"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource ToolCardTemplate}"/>
+
+                <!-- 第 19 步:MySQL 服务控制 -->
+                <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource svTitle}" Margin="0,20,0,0"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource svDesc}" TextWrapping="Wrap"/>
+                <Grid Margin="0,10,0,0">
+                    <TextBlock Text="{DynamicResource svLoading}" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}"
+                               Visibility="{Binding ServicesLoading, Converter={StaticResource Bool2Vis}}"/>
+                    <Button Style="{StaticResource PillBtn}" Content="{DynamicResource svRefresh}" HorizontalAlignment="Right"
+                            Command="{Binding RefreshServicesCommand}"/>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Services}" ItemTemplate="{StaticResource ServiceCardTemplate}" Margin="0,10,0,0"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource svNone}"
+                           Visibility="{Binding HasServices, Converter={StaticResource InvBool2Vis}}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

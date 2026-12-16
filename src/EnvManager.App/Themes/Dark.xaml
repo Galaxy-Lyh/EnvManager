@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 深色主题:取自 HTML 原型 :root[data-theme=dark] -->
+    <SolidColorBrush x:Key="BgBrush" Color="#0D1117"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#10151C"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#151C25"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#1A222E"/>
+    <SolidColorBrush x:Key="BorderBrush2" Color="#252E39"/>
+    <SolidColorBrush x:Key="BorderSoftBrush" Color="#1E2630"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#E8EDF4"/>
+    <SolidColorBrush x:Key="Text2Brush" Color="#A3AFBE"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#718095"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#6C98FF"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1C2A45"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#3FB950"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#D29922"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#2A1D12"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#F85149"/>
+
+</ResourceDictionary>

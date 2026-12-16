@@ -1,0 +1,190 @@
+<UserControl x:Class="EnvManager.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <Style x:Key="UpdateStatusText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
+        <StackPanel>
+            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource stTitle}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,18"
+                       Text="{DynamicResource stDesc}"/>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stLang}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stLangVal}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource stLangHint}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stTheme}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stThemeVal}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource stThemeHint}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource stDownloadTitle}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="{DynamicResource stDownloadDesc}" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource stDownloadDir}" FontSize="12"
+                                   Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center" Margin="0,0,10,6"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" FontSize="12" Padding="6,4" Margin="0,0,0,6"
+                                 Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{DynamicResource stDownloadDirHint}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource stLogLevel}" FontSize="12"
+                                   Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <ComboBox Grid.Row="1" Grid.Column="1" FontSize="12" Height="26" HorizontalAlignment="Left" Width="140"
+                                  SelectedValuePath="Tag" SelectedValue="{Binding LogLevel}">
+                            <ComboBoxItem Tag="Debug" Content="Debug"/>
+                            <ComboBoxItem Tag="Information" Content="Information"/>
+                            <ComboBoxItem Tag="Warning" Content="Warning"/>
+                            <ComboBoxItem Tag="Error" Content="Error"/>
+                        </ComboBox>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="{DynamicResource stMirrorSave}" Padding="12,5" Command="{Binding SaveMirrorsCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource stUpdateTitle}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="{DynamicResource stUpdateRepoHint}" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="GitHub" FontSize="12" Foreground="{DynamicResource Text2Brush}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox Grid.Column="1" FontSize="12" Padding="6,4"
+                                 Text="{Binding UpdateRepo, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="owner/repo"/>
+                        <ComboBox Grid.Column="2" Width="110" Margin="10,0,0,0" FontSize="12" VerticalAlignment="Center"
+                                  SelectedValuePath="Tag" SelectedValue="{Binding UpdateChannel}">
+                            <ComboBoxItem Tag="stable" Content="{DynamicResource stUpdateChannelStable}"/>
+                            <ComboBoxItem Tag="prerelease" Content="{DynamicResource stUpdateChannelPre}"/>
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox Content="{DynamicResource stUpdateCheckStart}" Margin="0,10,0,0" FontSize="12"
+                              Foreground="{DynamicResource Text2Brush}"
+                              IsChecked="{Binding CheckUpdateOnStart}"/>
+                    <TextBlock Style="{StaticResource UpdateStatusText}" Text="{Binding UpdateStatus}"/>
+                    <TextBlock Text="{Binding UpdateNotes}" FontSize="11" TextWrapping="Wrap"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"
+                               Visibility="{Binding HasUpdateInfo, Converter={StaticResource Bool2Vis}}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="{DynamicResource stMirrorSave}" Padding="12,5" Margin="0,0,8,0"
+                                Command="{Binding SaveMirrorsCommand}"/>
+                        <Button Content="{DynamicResource stUpdateCheckBtn}" Padding="12,5" Margin="0,0,8,0"
+                                Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding CanCheckUpdate}"/>
+                        <Button Content="{DynamicResource stUpdateDownloadBtn}" Padding="12,5" Margin="0,0,8,0"
+                                Command="{Binding DownloadUpdateCommand}"
+                                Visibility="{Binding HasUpdateInfo, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Content="{DynamicResource stUpdateOpenBtn}" Padding="12,5"
+                                Command="{Binding OpenDownloadedPackageCommand}"
+                                Visibility="{Binding HasPackage, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stDiag}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stDiagDesc}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="{DynamicResource stOpenLogs}" Padding="12,5" Margin="0,0,8,0"
+                                Command="{Binding OpenLogsCommand}"/>
+                        <Button Content="{DynamicResource stExportDiag}" Padding="12,5"
+                                Command="{Binding ExportDiagnosticsCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stAbout}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding VersionText}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource stCtrlKHint}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stCfg}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stCfgDesc}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0"
+                                   Visibility="{Binding HasStatus, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="{DynamicResource stExport}" Padding="12,6" Margin="0,0,8,0"
+                                Command="{Binding ExportConfigCommand}"/>
+                        <Button Content="{DynamicResource stImport}" Padding="12,6"
+                                Command="{Binding ImportConfigCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource stSnapshot}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stSnapshotVal}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource stStep9}"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

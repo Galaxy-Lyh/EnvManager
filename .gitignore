@@ -1,0 +1,19 @@
+# Visual Studio
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.suo
+*.cache
+*.log
+*.vsidx
+installer/redist/
+# 构建产物
+publish/
+dist/
+installer/output/
+
+# 其他
+*.tmp
+*.bak

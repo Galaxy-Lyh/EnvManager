@@ -1,0 +1,85 @@
+<Window x:Class="EnvManager.App.Views.ExportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource expTitle}" Width="620" Height="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <Style x:Key="ToolPill" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="10" Padding="10,3" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="18,14">
+        <!-- 警告条 -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,0,0,10">
+            <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap"
+                       Text="{DynamicResource expWarnRaw}"/>
+        </Border>
+
+        <!-- 工具行 -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource ToolPill}" Content="{DynamicResource expSelectAll}" Click="OnSelectAll"/>
+                <Button Style="{StaticResource ToolPill}" Content="{DynamicResource expInvert}" Margin="6,0,0,0" Click="OnInvert"/>
+                <Button Style="{StaticResource ToolPill}" Content="{DynamicResource expClear}" Margin="6,0,0,0" Click="OnClear"/>
+            </StackPanel>
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"
+                       Foreground="{DynamicResource MutedBrush}" x:Name="CountText"/>
+        </Grid>
+
+        <!-- 底部按钮 -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="{DynamicResource vbCancel}" MinWidth="84" Padding="10,6" Margin="0,0,10,0" Click="OnCancel"/>
+            <Button Content="{DynamicResource expExport}" MinWidth="96" Padding="10,6" Click="OnExport" IsDefault="True"/>
+        </StackPanel>
+
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush2}"
+                BorderThickness="1" CornerRadius="8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Items" Margin="6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,0,0,1" Padding="8,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center"
+                                              Checked="OnRowChecked" Unchecked="OnRowChecked"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="13" FontFamily="Consolas"
+                                               Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0"
+                                               VerticalAlignment="Center" MinWidth="150"/>
+                                    <TextBlock Text="{Binding ScopeDisplay}" FontSize="11"
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                               MinWidth="44"/>
+                                    <TextBlock Text="{Binding TypeDisplay}" FontSize="11" FontFamily="Consolas"
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                               MinWidth="100"/>
+                                    <Border Style="{StaticResource WarnBadgeStyle}" Visibility="{Binding IsSensitive, Converter={StaticResource Bool2Vis}}">
+                                        <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="10"
+                                                   Text="{DynamicResource expSensitive}"/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+</Window>

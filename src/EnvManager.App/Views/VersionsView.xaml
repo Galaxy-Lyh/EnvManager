@@ -1,0 +1,201 @@
+<UserControl x:Class="EnvManager.App.Views.VersionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EnvManager.App.Services">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <svc:NullOrEmptyToVisibilityConverter x:Key="NullEmpty2Vis"/>
+        <svc:InverseBoolToVisibilityConverter x:Key="InvBool2Vis"/>
+
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PillBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="VersionRowTemplate">
+            <Border Style="{StaticResource CardStyle}" Padding="16,10" Margin="0,0,0,8">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource BadgeStyle}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding IsEffective, Converter={StaticResource Bool2Vis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vrInUse}"/>
+                            </Border>
+                            <Border CornerRadius="8" Padding="8,2" BorderThickness="1" VerticalAlignment="Center"
+                                    BorderBrush="{DynamicResource WarningBrush}" Margin="6,0,0,0"
+                                    Visibility="{Binding ShowHomeBadge, Converter={StaticResource Bool2Vis}}">
+                                <TextBlock Text="{DynamicResource vrHomeBadge}" FontSize="11"
+                                           Foreground="{DynamicResource WarningBrush}"/>
+                            </Border>
+                            <Border Style="{StaticResource BadgeStyle}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding IsManaged, Converter={StaticResource Bool2Vis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vrManaged}"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Root}" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" ToolTip="{Binding Root}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource vrSwitch}"
+                                Command="{Binding DataContext.SwitchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding CanSwitch, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrRemove}" Margin="8,0,0,0"
+                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding IsManaged, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ReleaseRowTemplate">
+            <Grid Margin="0,0,0,6">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Version}" FontSize="12" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding InfoText}" FontSize="11" Margin="10,1,0,0"
+                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Style="{StaticResource BadgeStyle}" Visibility="{Binding IsInstalled, Converter={StaticResource Bool2Vis}}">
+                        <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vrInstalledBadge}"/>
+                    </Border>
+                    <Button Style="{StaticResource PillBtn}" Content="{DynamicResource vrDownload}" Margin="8,0,0,0"
+                            Command="{Binding DataContext.DownloadCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}"
+                            Visibility="{Binding IsInstalled, Converter={StaticResource InvBool2Vis}}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ToolGroupTemplate">
+            <StackPanel Margin="0,0,0,18">
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding Title}" Margin="0,0,0,0"/>
+                        <TextBlock Text="{Binding HomeText}" FontSize="12" FontFamily="Consolas" Margin="12,3,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                   Visibility="{Binding HasHome, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <CheckBox Content="{DynamicResource vrScopeSystem}" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,14,0"
+                                  IsChecked="{Binding SystemScope}"
+                                  ToolTip="{DynamicResource vrHintSystemScope}"/>
+                        <ComboBox ItemsSource="{Binding MirrorLabels}" SelectedIndex="{Binding MirrorIndex}"
+                                  FontSize="12" Height="26" MinWidth="92" Margin="0,0,8,0" VerticalAlignment="Center"
+                                  ToolTip="{DynamicResource vrMirrorHint}"
+                                  Visibility="{Binding MirrorLabels.Count, Converter={StaticResource Bool2Vis}}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrDownloads}"
+                                Margin="0,0,8,0" Command="{Binding LoadReleasesCommand}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrAdd}"
+                                Command="{Binding AddCommand}"/>
+                    </StackPanel>
+                </Grid>
+                <Border Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,8,0,0"
+                        Visibility="{Binding ManagerWarning, Converter={StaticResource NullEmpty2Vis}}">
+                    <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap"
+                               Text="{Binding ManagerWarning}"/>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Versions}" Margin="0,10,0,0"
+                              ItemTemplate="{StaticResource VersionRowTemplate}"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="{DynamicResource vrNoVersions}"
+                           Visibility="{Binding Versions.Count, Converter={StaticResource InvBool2Vis}}"/>
+
+                <!-- 第 18 步:官方可下载版本与下载进度 -->
+                <TextBlock Text="{DynamicResource vrReleasesLoading}" FontSize="12" Margin="0,10,0,0"
+                           Foreground="{DynamicResource AccentBrush}"
+                           Visibility="{Binding ReleasesLoading, Converter={StaticResource Bool2Vis}}"/>
+                <TextBlock Text="{Binding ReleasesError}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource WarningBrush}"
+                           Visibility="{Binding ReleasesError, Converter={StaticResource NullEmpty2Vis}}"/>
+                <ItemsControl ItemsSource="{Binding Releases}" Margin="0,10,0,0"
+                              ItemTemplate="{StaticResource ReleaseRowTemplate}"/>
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding Downloading, Converter={StaticResource Bool2Vis}}">
+                    <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Percent}"
+                                 Foreground="{DynamicResource AccentBrush}"
+                                 Background="{DynamicResource BorderBrush2}" BorderThickness="0"/>
+                    <Grid Margin="0,6,0,0">
+                        <TextBlock Text="{Binding ProgressText}" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrOpenDownloads}"
+                                    Command="{Binding OpenDownloadsCommand}"/>
+                            <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrCancel}"
+                                    Margin="8,0,0,0" Command="{Binding CancelCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource vrTitle}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource vrDesc}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <TextBlock Text="{DynamicResource vrScanning}" FontSize="12" VerticalAlignment="Center"
+                       Foreground="{DynamicResource AccentBrush}"
+                       Visibility="{Binding Scanning, Converter={StaticResource Bool2Vis}}"/>
+            <Button Style="{StaticResource PillBtn}" Content="{DynamicResource vrRescan}" HorizontalAlignment="Right"
+                    Command="{Binding RescanCommand}"
+                    Visibility="{Binding IsIdle, Converter={StaticResource Bool2Vis}}"/>
+        </Grid>
+
+        <Border Grid.Row="2" Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,12,0,0"
+                Visibility="{Binding HasWarning, Converter={StaticResource Bool2Vis}}">
+            <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap" Text="{Binding Warning}"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+            <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ToolGroupTemplate}"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

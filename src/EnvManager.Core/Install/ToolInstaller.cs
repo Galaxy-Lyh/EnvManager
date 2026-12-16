@@ -1,0 +1,464 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using EnvManager.Core.Tools;
+
+namespace EnvManager.Core.Install;
+
+public enum InstallStage
+{
+    Preparing,
+    Downloading,
+    Verifying,
+    Extracting,
+    Finalizing,
+    Done,
+}
+
+public sealed record InstallProgress(InstallStage Stage, long BytesDone, long? BytesTotal, double? SpeedBps);
+
+/// <summary>
+/// 应用内下载与安装:下载(.part 临时文件)→ SHA256/512 校验 → 安全解压(ZIP Slip 检查)
+/// → 单根目录确认 → 原子移动到 ProgramData 受管目录 → 写清单。全程不执行任何安装包脚本。
+/// </summary>
+public sealed class ToolInstaller
+{
+    private const long MinFreeBytes = 512L * 1024 * 1024;
+    private const int ReportIntervalMs = 400;
+
+    private readonly HttpClient _http;
+
+    public ToolInstaller(HttpClient http, string toolsRoot, string downloadDir)
+    {
+        _http = http;
+        ToolsRoot = toolsRoot;
+        DownloadDir = downloadDir;
+        ManifestPath = Path.Combine(toolsRoot, "manifest.json");
+    }
+
+    public string ToolsRoot { get; }
+    public string DownloadDir { get; }
+    public string ManifestPath { get; }
+
+    public bool IsManagedRoot(string root) => ZipSafety.IsWithin(
+        Path.GetFullPath(ToolsRoot), Path.GetFullPath(root));
+
+    public async Task<ManagedToolEntry> InstallAsync(
+        RemoteRelease release,
+        ToolSpec spec,
+        IProgress<InstallProgress> progress,
+        CancellationToken ct,
+        string? downloadDir = null)
+    {
+        progress.Report(new InstallProgress(InstallStage.Preparing, 0, release.SizeBytes, null));
+
+        var finalDir = Path.Combine(ToolsRoot, release.ToolKey, Sanitize(release.Version));
+        if (Directory.Exists(finalDir))
+        {
+            throw new TargetExistsException(finalDir);
+        }
+
+        // 用户可自选保存目录;下载包完成后保留(便于复用/留档),解压临时目录用系统 temp
+        var saveDir = string.IsNullOrWhiteSpace(downloadDir) ? DownloadDir : downloadDir!;
+        Directory.CreateDirectory(saveDir);
+        var zipPath = Path.Combine(saveDir, release.FileName);
+
+        // 1. 确保拿到官方哈希(元数据直给,或下载官方校验文件)
+        var expected = release.Sha256Hex;
+        var algo = "sha256";
+        if (string.IsNullOrEmpty(expected))
+        {
+            expected = null;
+            if (release.ChecksumUrl is not null)
+            {
+                algo = release.ChecksumAlgo;
+                var text = await GetChecksumTextSafeAsync(release.ChecksumUrl, ct);
+                expected = algo == "sha512"
+                    ? MavenFeed.ParseSha512(text)
+                    : NodeFeed.ParseShasums(text, release.ChecksumFileName ?? release.FileName);
+            }
+
+            if (expected is null)
+            {
+                throw new ChecksumMissingException(release.FileName);
+            }
+        }
+
+        // 2. 磁盘空间(压缩包 + 解压 + 余量)
+        CheckDisk(release.SizeBytes);
+
+        // 3. 下载(已存在且哈希正确则跳过)
+        var verified = false;
+        if (File.Exists(zipPath))
+        {
+            progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
+            if (HashEquals(zipPath, expected, algo, ct))
+            {
+                verified = true;
+            }
+            else
+            {
+                TryDelete(zipPath);
+            }
+        }
+
+        if (!verified)
+        {
+            await DownloadAsync(release.Url, zipPath, release.SizeBytes, progress, ct);
+            if (!HashEquals(zipPath, expected, algo, ct))
+            {
+                var actual = algo == "sha512"
+                    ? HashUtil.Sha512FileAsync(zipPath, CancellationToken.None).GetAwaiter().GetResult()
+                    : HashUtil.Sha256FileAsync(zipPath, CancellationToken.None).GetAwaiter().GetResult();
+                TryDelete(zipPath);
+                throw new HashMismatchException(expected, actual);
+            }
+        }
+
+        // 4. 解压到临时目录(全程 ZIP Slip 防护)
+        progress.Report(new InstallProgress(InstallStage.Extracting, 0, null, null));
+        var tempDir = Path.Combine(Path.GetTempPath(), "em-tool-extract-" + Guid.NewGuid().ToString("N"));
+        string rootDir;
+        try
+        {
+            ExtractSafe(zipPath, tempDir);
+            var tops = Directory.GetFileSystemEntries(tempDir);
+            if (tops.Length != 1 || !Directory.Exists(tops[0]))
+            {
+                throw new PackageStructureException("压缩包不是单一工具根目录结构");
+            }
+
+            rootDir = tops[0];
+            if (!File.Exists(spec.ExePath(rootDir)))
+            {
+                throw new PackageStructureException($"解压后未找到 {spec.ExeRelPath}");
+            }
+        }
+        catch
+        {
+            TryDeleteDir(tempDir);
+            throw;
+        }
+
+        // 5. 原子落位 + 清单
+        progress.Report(new InstallProgress(InstallStage.Finalizing, 0, null, null));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(ToolsRoot, release.ToolKey));
+            Directory.Move(rootDir, finalDir);
+        }
+        finally
+        {
+            TryDeleteDir(tempDir);
+        }
+
+        var entry = new ManagedToolEntry
+        {
+            ToolKey = release.ToolKey,
+            Version = release.Version,
+            Root = finalDir,
+            Url = release.Url,
+            Sha256Hex = algo == "sha256" ? expected : null,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
+        };
+        var manifest = ManagedToolManifest.Load(ManifestPath);
+        manifest.Add(entry);
+        manifest.Save(ManifestPath);
+
+        progress.Report(new InstallProgress(InstallStage.Done, 0, null, null));
+        return entry;
+    }
+
+    /// <summary>移除受管版本(仅限 Tools 目录之内),同步更新清单。</summary>
+    public void RemoveManaged(string root)
+    {
+        var full = Path.GetFullPath(root);
+        if (!IsManagedRoot(full))
+        {
+            throw new InstallException("该目录不是受管安装,不能从这里移除");
+        }
+
+        if (Directory.Exists(full))
+        {
+            Directory.Delete(full, recursive: true);
+        }
+
+        var manifest = ManagedToolManifest.Load(ManifestPath);
+        if (manifest.Remove(full))
+        {
+            manifest.Save(ManifestPath);
+        }
+    }
+
+    /// <summary>导入本地 ZIP(同样先做结构与路径安全检查,校验可选)。</summary>
+    public async Task<ManagedToolEntry> InstallFromLocalZipAsync(
+        RemoteRelease release, ToolSpec spec, string zipPath,
+        IProgress<InstallProgress> progress, CancellationToken ct)
+    {
+        progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
+        var finalDir = Path.Combine(ToolsRoot, release.ToolKey, Sanitize(release.Version));
+        if (Directory.Exists(finalDir))
+        {
+            throw new TargetExistsException(finalDir);
+        }
+
+        var tempDir = Path.Combine(DownloadDir, "extract-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(DownloadDir);
+        string rootDir;
+        try
+        {
+            ExtractSafe(zipPath, tempDir);
+            var tops = Directory.GetFileSystemEntries(tempDir);
+            if (tops.Length != 1 || !Directory.Exists(tops[0]))
+            {
+                throw new PackageStructureException("压缩包不是单一工具根目录结构");
+            }
+
+            rootDir = tops[0];
+            if (!File.Exists(spec.ExePath(rootDir)))
+            {
+                throw new PackageStructureException($"解压后未找到 {spec.ExeRelPath}");
+            }
+        }
+        catch
+        {
+            TryDeleteDir(tempDir);
+            throw;
+        }
+
+        await Task.CompletedTask;
+        Directory.CreateDirectory(Path.Combine(ToolsRoot, release.ToolKey));
+        Directory.Move(rootDir, finalDir);
+        TryDeleteDir(tempDir);
+
+        var entry = new ManagedToolEntry
+        {
+            ToolKey = release.ToolKey,
+            Version = release.Version,
+            Root = finalDir,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
+        };
+        var manifest = ManagedToolManifest.Load(ManifestPath);
+        manifest.Add(entry);
+        manifest.Save(ManifestPath);
+        progress.Report(new InstallProgress(InstallStage.Done, 0, null, null));
+        return entry;
+    }
+
+    private async Task<string> GetChecksumTextSafeAsync(string url, CancellationToken ct)
+    {
+        // 校验文件同样按候选源回退(镜像站同样托管 SHASUMS/.sha512)
+        Exception? last = null;
+        foreach (var candidate in DownloadSources.Build(url))
+        {
+            try
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked.CancelAfter(TimeSpan.FromSeconds(20));
+                return await _http.GetStringAsync(candidate, linked.Token);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last!;
+    }
+
+    private void CheckDisk(long? sizeBytes)
+    {
+        try
+        {
+            var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(ToolsRoot))!);
+            if (!drive.IsReady)
+            {
+                return;
+            }
+
+            var need = sizeBytes.HasValue
+                ? sizeBytes.Value * 2 + MinFreeBytes
+                : MinFreeBytes * 4;
+            if (drive.AvailableFreeSpace < need)
+            {
+                throw new DiskSpaceException(need, drive.AvailableFreeSpace);
+            }
+        }
+        catch (DiskSpaceException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // 盘符信息拿不到时不阻塞安装
+        }
+    }
+
+    private async Task DownloadAsync(
+        string url, string zipPath, long? knownSize,
+        IProgress<InstallProgress> progress, CancellationToken ct)
+    {
+        // 主源失败自动按候选源(官方/镜像/归档)依次重试
+        Exception? last = null;
+        foreach (var candidate in DownloadSources.Build(url))
+        {
+            try
+            {
+                await DownloadOnceAsync(candidate, zipPath, knownSize, progress, ct);
+                return;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last!;
+    }
+
+    private async Task DownloadOnceAsync(
+        string url, string zipPath, long? knownSize,
+        IProgress<InstallProgress> progress, CancellationToken ct)
+    {
+        var partPath = zipPath + ".part";
+        try
+        {
+            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            resp.EnsureSuccessStatusCode();
+            var total = resp.Content.Headers.ContentLength ?? knownSize;
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            await using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write,
+                FileShare.None, 1 << 16, FileOptions.Asynchronous);
+
+            var buffer = new byte[96 * 1024];
+            var sw = Stopwatch.StartNew();
+            long done = 0;
+            long lastReportMs = 0;
+            while (true)
+            {
+                var n = await src.ReadAsync(buffer, ct);
+                if (n <= 0)
+                {
+                    break;
+                }
+
+                await dst.WriteAsync(buffer.AsMemory(0, n), ct);
+                done += n;
+                if (sw.ElapsedMilliseconds - lastReportMs >= ReportIntervalMs)
+                {
+                    lastReportMs = sw.ElapsedMilliseconds;
+                    progress.Report(new InstallProgress(
+                        InstallStage.Downloading, done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.2)));
+                }
+            }
+
+            File.Move(partPath, zipPath, overwrite: true);
+        }
+        catch (OperationCanceledException)
+        {
+            TryDelete(partPath);
+            throw;
+        }
+        catch (Exception)
+        {
+            TryDelete(partPath);
+            throw;
+        }
+    }
+
+    private static bool HashEquals(string file, string expectedHex, string algo, CancellationToken ct)
+    {
+        var actual = algo == "sha512"
+            ? HashUtil.Sha512FileAsync(file, ct).GetAwaiter().GetResult()
+            : HashUtil.Sha256FileAsync(file, ct).GetAwaiter().GetResult();
+        return HashUtil.HexEquals(expectedHex, actual);
+    }
+
+    /// <summary>安全解压:条目名检查 + 解析后路径必须在目标目录内。</summary>
+    public static void ExtractSafe(string zipPath, string tempDir)
+    {
+        Directory.CreateDirectory(tempDir);
+        var rootFull = Path.GetFullPath(tempDir);
+        using var zip = ZipFile.OpenRead(zipPath);
+        foreach (var e in zip.Entries)
+        {
+            if (ZipSafety.IsUnsafeEntryName(e.FullName))
+            {
+                throw new PackageStructureException($"压缩包包含不安全路径:{e.FullName}");
+            }
+
+            var dest = Path.GetFullPath(Path.Combine(rootFull, e.FullName));
+            if (!ZipSafety.IsWithin(rootFull, dest) && !string.Equals(dest, rootFull,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new PackageStructureException($"压缩包条目越出目标目录:{e.FullName}");
+            }
+
+            if (e.FullName.EndsWith('/') || e.FullName.EndsWith('\\') || e.Name.Length == 0)
+            {
+                Directory.CreateDirectory(dest);
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            e.ExtractToFile(dest, overwrite: false);
+        }
+    }
+
+    /// <summary>版本号转安全目录名(替换非法字符,去尾点/空格)。</summary>
+    public static string Sanitize(string version)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = version.Select(c => invalid.Contains(c) || c == ' ' ? '_' : c).ToArray();
+        var s = new string(chars).Trim('.');
+        if (s.Length == 0)
+        {
+            s = "unknown";
+        }
+
+        return s.Length > 64 ? s[..64] : s;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception)
+        {
+            // 清理失败不影响主流程
+        }
+    }
+
+    private static void TryDeleteDir(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (Exception)
+        {
+            // 清理失败不影响主流程
+        }
+    }
+}
