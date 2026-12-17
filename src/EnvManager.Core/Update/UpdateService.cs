@@ -114,6 +114,11 @@ public static class Semver
 /// <summary>GitHub Releases 更新检查与下载(15 章)。仓库地址由设置提供,公开仓库、无 Token。</summary>
 public sealed class UpdateService
 {
+    private static readonly TimeSpan FirstByteTimeout = TimeSpan.FromSeconds(30);
+    private const long StallWindowMs = 5000;
+    private const long StallGraceMs = 10000;
+    private const long MinBytesPerSec = 20 * 1024;
+
     private readonly HttpClient _http;
 
     public UpdateService(HttpClient http) => _http = http;
@@ -219,7 +224,8 @@ public sealed class UpdateService
         el.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     /// <summary>
-    /// 下载更新包到目录(.part → 完成改名)。返回最终路径;哈希校验由调用方用
+    /// 下载更新包到目录(.part → 完成改名)。GitHub 直连超时/过慢时自动改走 gh-proxy 加速代理
+    /// (哈希仍按官方 SHA256SUMS 校验)。返回最终路径;哈希校验由调用方用
     /// <see cref="FetchSha256Async"/> + <see cref="HashUtil"/> 完成(15.3:失败必须删除文件)。
     /// </summary>
     public async Task<string> DownloadAssetAsync(
@@ -228,31 +234,92 @@ public sealed class UpdateService
     {
         Directory.CreateDirectory(targetDir);
         var final = Path.Combine(targetDir, asset.Name);
+        var candidates = new List<string> { asset.Url };
+        if (asset.Url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            candidates.Add(Install.DownloadSources.GhProxyPrefix + asset.Url);
+        }
+
+        Exception? last = null;
+        foreach (var url in candidates)
+        {
+            try
+            {
+                return await DownloadOnceAsync(url, asset.Name, final, asset.Size, progress, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last!;
+    }
+
+    private async Task<string> DownloadOnceAsync(
+        string url, string name, string final, long sizeHint,
+        IProgress<(long Done, long? Total, double? SpeedBps)> progress, CancellationToken ct)
+    {
         var part = final + ".part";
         try
         {
-            using var resp = await _http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, ct);
-            resp.EnsureSuccessStatusCode();
-            long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : asset.Size;
-
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
-            var buf = new byte[81920];
-            long done = 0;
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            int n;
-            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            // 首字节超时 + 低速熔断:避免 GitHub 被限速时更新下载无限卡住
+            using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            headerCts.CancelAfter(FirstByteTimeout);
+            HttpResponseMessage resp;
+            try
             {
-                await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                done += n;
-                if (sw.ElapsedMilliseconds >= 500)
-                {
-                    progress.Report((done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.001)));
-                    sw.Restart();
-                }
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new SlowDownloadException(url, "连接超时");
             }
 
-            progress.Report((done, total, null));
+            using (resp)
+            {
+                resp.EnsureSuccessStatusCode();
+                long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : sizeHint;
+
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
+                var buf = new byte[81920];
+                long done = 0;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var stallSw = System.Diagnostics.Stopwatch.StartNew();
+                long windowStartMs = 0;
+                long windowBytes = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    done += n;
+                    windowBytes += n;
+                    if (sw.ElapsedMilliseconds >= 500)
+                    {
+                        progress.Report((done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.001)));
+                        sw.Restart();
+                    }
+
+                    if (stallSw.ElapsedMilliseconds - windowStartMs >= StallWindowMs)
+                    {
+                        var bps = windowBytes * 1000.0 / (stallSw.ElapsedMilliseconds - windowStartMs);
+                        windowStartMs = stallSw.ElapsedMilliseconds;
+                        windowBytes = 0;
+                        if (stallSw.ElapsedMilliseconds > StallGraceMs && bps < MinBytesPerSec)
+                        {
+                            throw new SlowDownloadException(url, $"下载过慢(约 {bps / 1024:F0} KB/s)");
+                        }
+                    }
+                }
+
+                progress.Report((done, total, null));
+            }
+
             File.Move(part, final, overwrite: true);
             return final;
         }

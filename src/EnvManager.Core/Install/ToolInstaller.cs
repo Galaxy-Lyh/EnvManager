@@ -30,6 +30,10 @@ public sealed class ToolInstaller
 {
     private const long MinFreeBytes = 512L * 1024 * 1024;
     private const int ReportIntervalMs = 400;
+    private static readonly TimeSpan FirstByteTimeout = TimeSpan.FromSeconds(30);
+    private const long StallWindowMs = 5000;
+    private const long StallGraceMs = 10000;
+    private const long MinBytesPerSec = 20 * 1024;
 
     private readonly HttpClient _http;
 
@@ -336,32 +340,62 @@ public sealed class ToolInstaller
         var partPath = zipPath + ".part";
         try
         {
-            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            resp.EnsureSuccessStatusCode();
-            var total = resp.Content.Headers.ContentLength ?? knownSize;
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write,
-                FileShare.None, 1 << 16, FileOptions.Asynchronous);
-
-            var buffer = new byte[96 * 1024];
-            var sw = Stopwatch.StartNew();
-            long done = 0;
-            long lastReportMs = 0;
-            while (true)
+            // 首字节超时:部分源在国内握手后长期挂起,30s 拿不到响应即切下一候选源
+            using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            headerCts.CancelAfter(FirstByteTimeout);
+            HttpResponseMessage resp;
+            try
             {
-                var n = await src.ReadAsync(buffer, ct);
-                if (n <= 0)
-                {
-                    break;
-                }
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new SlowDownloadException(url, "连接超时");
+            }
 
-                await dst.WriteAsync(buffer.AsMemory(0, n), ct);
-                done += n;
-                if (sw.ElapsedMilliseconds - lastReportMs >= ReportIntervalMs)
+            using (resp)
+            {
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? knownSize;
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write,
+                    FileShare.None, 1 << 16, FileOptions.Asynchronous);
+
+                var buffer = new byte[96 * 1024];
+                var sw = Stopwatch.StartNew();
+                long done = 0;
+                long lastReportMs = 0;
+                long windowStartMs = 0;
+                long windowBytes = 0;
+                while (true)
                 {
-                    lastReportMs = sw.ElapsedMilliseconds;
-                    progress.Report(new InstallProgress(
-                        InstallStage.Downloading, done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.2)));
+                    var n = await src.ReadAsync(buffer, ct);
+                    if (n <= 0)
+                    {
+                        break;
+                    }
+
+                    await dst.WriteAsync(buffer.AsMemory(0, n), ct);
+                    done += n;
+                    windowBytes += n;
+                    if (sw.ElapsedMilliseconds - lastReportMs >= ReportIntervalMs)
+                    {
+                        lastReportMs = sw.ElapsedMilliseconds;
+                        progress.Report(new InstallProgress(
+                            InstallStage.Downloading, done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.2)));
+                    }
+
+                    // 低速熔断:运行 10s 后,5s 窗口均速仍低于阈值则中断换源(官方 CDN 被限速时不至于卡死)
+                    if (sw.ElapsedMilliseconds - windowStartMs >= StallWindowMs)
+                    {
+                        var bps = windowBytes * 1000.0 / (sw.ElapsedMilliseconds - windowStartMs);
+                        windowStartMs = sw.ElapsedMilliseconds;
+                        windowBytes = 0;
+                        if (sw.ElapsedMilliseconds > StallGraceMs && bps < MinBytesPerSec)
+                        {
+                            throw new SlowDownloadException(url, $"下载过慢(约 {bps / 1024:F0} KB/s)");
+                        }
+                    }
                 }
             }
 

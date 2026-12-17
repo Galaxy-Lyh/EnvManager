@@ -24,13 +24,39 @@ public sealed class ReleaseService
         {
             case "java":
             {
-                var all = new List<RemoteRelease>();
-                foreach (var feature in AdoptiumFeed.LtsFeatures)
+                // 5 条 LTS 线并发拉取,单线失败不影响其余(Adoptium API 偶发超时)
+                var tasks = AdoptiumFeed.LtsFeatures.Select(async feature =>
                 {
-                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    linked.CancelAfter(MetaTimeout);
-                    var json = await _http.GetStringAsync(AdoptiumFeed.UrlFor(feature), linked.Token);
-                    all.AddRange(AdoptiumFeed.Parse("java", json, javaCnMirror));
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var json = await _http.GetStringAsync(AdoptiumFeed.UrlFor(feature), linked.Token);
+                        return AdoptiumFeed.Parse("java", json, javaCnMirror);
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        return [];
+                    }
+                });
+                IReadOnlyList<RemoteRelease>[] results;
+                try
+                {
+                    results = await Task.WhenAll(tasks);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                var all = results.SelectMany(r => r).ToList();
+                if (all.Count == 0)
+                {
+                    throw new HttpRequestException("Adoptium 版本源暂不可达");
                 }
 
                 all.Sort((a, b) => CompareSemverDesc(a.Version, b.Version));
@@ -47,10 +73,33 @@ public sealed class ReleaseService
             }
             case "maven":
             {
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                linked.CancelAfter(MetaTimeout);
-                var json = await _http.GetStringAsync(MavenFeed.SearchUrl, linked.Token);
-                return MavenFeed.Parse(json, mavenMirrorBase);
+                // search.maven.org 在国内网络基本不可达,改用中央仓库 maven-metadata.xml,阿里云回退
+                string? xml = null;
+                foreach (var meta in new[] { MavenFeed.MetadataUrl, MavenFeed.MetadataUrlCn })
+                {
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        xml = await _http.GetStringAsync(meta, linked.Token);
+                        break;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        // 尝试下一个元数据源
+                    }
+                }
+
+                if (xml is null)
+                {
+                    throw new HttpRequestException("Maven 版本元数据暂不可达");
+                }
+
+                return MavenFeed.ParseMetadata(xml, mavenMirrorBase);
             }
             default:
                 return [];

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Xml.Linq;
 
 namespace EnvManager.Core.Install;
 
@@ -57,15 +58,12 @@ public static class AdoptiumFeed
             }
 
             long? size = pkg.TryGetProperty("size", out var s) && s.TryGetInt64(out var sv) ? sv : null;
-            // 清华 Adoptium 镜像按主版本号分目录:{base}{feature}/jdk/x64/windows/{文件名}
-            var url = link;
-            if (cnMirror && semver is not null
-                && System.Text.RegularExpressions.Regex.IsMatch(name, @"^(OpenJDK|Temurin)",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-            {
-                var major = semver.Split('.')[0];
-                url = $"https://mirrors.tuna.tsinghua.edu.cn/Adoptium/{major}/jdk/x64/windows/{name}";
-            }
+            // Temurin 无官方国内镜像站(tuna/aliyun/huawei 均未收录),国内源走 GitHub 加速代理;
+            // 校验哈希仍来自 Adoptium 官方元数据,代理只换传输地址。
+            var url = cnMirror && System.Text.RegularExpressions.Regex.IsMatch(
+                name, @"^(OpenJDK|Temurin)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                ? DownloadSources.GhProxyPrefix + link
+                : link;
 
             list.Add(new RemoteRelease
             {
@@ -102,7 +100,9 @@ public static class NodeFeed
         foreach (var item in doc.RootElement.EnumerateArray())
         {
             var tag = AdoptiumFeed.GetString(item, "version");
-            if (tag is null || !tag.StartsWith('v'))
+            // 排除 alpha/beta/rc 预发布:index.json 里它们的 files 字段虽标了 win-x64,
+            // 实际 dist 目录不存在(404),选中即下载失败
+            if (tag is null || !tag.StartsWith('v') || tag.Contains('-'))
             {
                 continue;
             }
@@ -155,31 +155,37 @@ public static class NodeFeed
     }
 }
 
-/// <summary>Apache Maven:search.maven.org 版本列表 + dlcdn 下载与 .sha512。</summary>
+/// <summary>Apache Maven:maven-metadata.xml 版本列表 + dlcdn 下载与 .sha512。</summary>
 public static class MavenFeed
 {
-    public const string SearchUrl =
-        "https://search.maven.org/solrsearch/select?q=g:org.apache.maven%20AND%20a:apache-maven&core=gav&rows=40&wt=json";
+    /// <summary>版本元数据主源(repo1 中央仓库;search.maven.org 在国内网络经常不可达)。</summary>
+    public const string MetadataUrl =
+        "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml";
+    /// <summary>元数据国内回退源(阿里云 public)。</summary>
+    public const string MetadataUrlCn =
+        "https://maven.aliyun.com/repository/public/org/apache/maven/apache-maven/maven-metadata.xml";
     public const string OfficialBase = "https://dlcdn.apache.org/maven/maven-3/";
 
-    public static List<RemoteRelease> Parse(string json, string? mirrorBase = null)
+    public static List<RemoteRelease> ParseMetadata(string xml, string? mirrorBase = null)
     {
         var list = new List<RemoteRelease>();
-        using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("response", out var resp)
-            || !resp.TryGetProperty("docs", out var docs)
-            || docs.ValueKind != JsonValueKind.Array)
+        XDocument doc;
+        try
+        {
+            doc = XDocument.Parse(xml);
+        }
+        catch (Exception)
         {
             return list;
         }
 
         var versions = new List<string>();
-        foreach (var d in docs.EnumerateArray())
+        foreach (var v in doc.Descendants("version").Select(e => e.Value.Trim()))
         {
-            var v = AdoptiumFeed.GetString(d, "v");
             // V1 只管理 Maven 3.x(4 仍非稳定发行)
-            if (v is not null && v.StartsWith("3.", StringComparison.Ordinal) && Version.TryParse(
-                    v.Contains('.') ? v : v + ".0", out _))
+            if (v.StartsWith("3.", StringComparison.Ordinal) && Version.TryParse(
+                    v.Contains('.') ? v : v + ".0", out _)
+                && !versions.Contains(v, StringComparer.Ordinal))
             {
                 versions.Add(v);
             }

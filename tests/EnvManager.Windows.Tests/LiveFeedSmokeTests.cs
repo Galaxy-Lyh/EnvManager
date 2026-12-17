@@ -42,8 +42,8 @@ public class LiveFeedSmokeTests
     [Fact]
     public async Task Maven_Live_Parse_And_Sha512()
     {
-        var json = await Http.GetStringAsync(MavenFeed.SearchUrl);
-        var releases = MavenFeed.Parse(json);
+        var xml = await Http.GetStringAsync(MavenFeed.MetadataUrl);
+        var releases = MavenFeed.ParseMetadata(xml);
         Assert.NotEmpty(releases);
         var sha = await Http.GetStringAsync(releases[0].ChecksumUrl!);
         Assert.False(string.IsNullOrEmpty(MavenFeed.ParseSha512(sha)));

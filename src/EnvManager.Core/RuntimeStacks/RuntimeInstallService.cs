@@ -21,6 +21,10 @@ public sealed class RuntimeInstallService
 
     private const long MinFreeBytes = 512L * 1024 * 1024;
     private const int ReportIntervalMs = 400;
+    private static readonly TimeSpan FirstByteTimeout = TimeSpan.FromSeconds(30);
+    private const long StallWindowMs = 5000;
+    private const long StallGraceMs = 10000;
+    private const long MinBytesPerSec = 20 * 1024;
 
     private readonly HttpClient _http;
     private readonly IProcessRunner _runner;
@@ -89,28 +93,60 @@ public sealed class RuntimeInstallService
         var part = final + ".part";
         try
         {
-            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            resp.EnsureSuccessStatusCode();
-            long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : sizeHint;
-
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
-            var buf = new byte[81920];
-            long done = 0;
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            int n;
-            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            // 首字节超时:挂起的连接 30s 内切下一候选源
+            using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            headerCts.CancelAfter(FirstByteTimeout);
+            HttpResponseMessage resp;
+            try
             {
-                await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                done += n;
-                if (sw.ElapsedMilliseconds >= ReportIntervalMs)
-                {
-                    progress.Report((done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.001)));
-                    sw.Restart();
-                }
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new SlowDownloadException(url, "连接超时");
             }
 
-            progress.Report((done, total, null));
+            using (resp)
+            {
+                resp.EnsureSuccessStatusCode();
+                long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : sizeHint;
+
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
+                var buf = new byte[81920];
+                long done = 0;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var stallSw = System.Diagnostics.Stopwatch.StartNew();
+                long windowStartMs = 0;
+                long windowBytes = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    done += n;
+                    windowBytes += n;
+                    if (sw.ElapsedMilliseconds >= ReportIntervalMs)
+                    {
+                        progress.Report((done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.001)));
+                        sw.Restart();
+                    }
+
+                    // 低速熔断:5s 窗口均速低于阈值即换源,避免官方 CDN 被限速时界面卡死
+                    if (stallSw.ElapsedMilliseconds - windowStartMs >= StallWindowMs)
+                    {
+                        var bps = windowBytes * 1000.0 / (stallSw.ElapsedMilliseconds - windowStartMs);
+                        windowStartMs = stallSw.ElapsedMilliseconds;
+                        windowBytes = 0;
+                        if (stallSw.ElapsedMilliseconds > StallGraceMs && bps < MinBytesPerSec)
+                        {
+                            throw new SlowDownloadException(url, $"下载过慢(约 {bps / 1024:F0} KB/s)");
+                        }
+                    }
+                }
+
+                progress.Report((done, total, null));
+            }
+
             File.Move(part, final, overwrite: true);
             return final;
         }
@@ -270,6 +306,7 @@ public sealed class RuntimeInstallService
         || url.Contains("tsinghua", StringComparison.OrdinalIgnoreCase)
         || url.Contains("npmmirror", StringComparison.OrdinalIgnoreCase)
         || url.Contains("aliyun", StringComparison.OrdinalIgnoreCase)
+        || url.Contains("gh-proxy", StringComparison.OrdinalIgnoreCase)
             ? 0 : 1;
 
     private void CheckDisk(long? sizeBytes)

@@ -18,7 +18,7 @@ public sealed class AppSettings
     /// <summary>Maven 下载镜像基地址(替换 https://dlcdn.apache.org/maven/maven-3/ 前缀)。</summary>
     public string? MavenMirrorBase { get; set; }
 
-    /// <summary>Java(Temurin)优先使用清华 Adoptium 镜像。</summary>
+    /// <summary>Java(Temurin)优先使用 GitHub Release 加速代理(Temurin 无官方国内镜像)。</summary>
     public bool JavaCnMirror { get; set; }
 
     /// <summary>.NET 运行库下载优先使用华为云镜像。</summary>

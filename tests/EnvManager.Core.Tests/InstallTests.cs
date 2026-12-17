@@ -46,6 +46,7 @@ public class InstallTests : IDisposable
     {
         const string json = """
         [
+          {"version":"v23.0.0-alpha.1","files":["win-x64"]},
           {"version":"v22.11.0","files":["win-x64","linux-x64"]},
           {"version":"v20.18.1","files":["win-arm64"]},
           {"version":"v18.20.5","files":["win-x64"]}
@@ -83,18 +84,32 @@ public class InstallTests : IDisposable
     // ---------- Maven ----------
 
     [Fact]
-    public void Maven_Parse_FiltersThreeSeriesDescending()
+    public void Maven_ParseMetadata_FiltersThreeSeriesDescending()
     {
-        const string json = """
-        {"response":{"docs":[
-          {"v":"4.0.0-rc-1"},{"v":"3.9.9"},{"v":"3.8.8"},{"v":"3.9.10"},{"v":"2.2.1"}
-        ]}}
+        const string xml = """
+        <metadata>
+          <versioning>
+            <versions>
+              <version>2.2.1</version>
+              <version>3.8.8</version>
+              <version>3.9.9</version>
+              <version>3.9.10</version>
+              <version>4.0.0-rc-1</version>
+            </versions>
+          </versioning>
+        </metadata>
         """;
-        var list = MavenFeed.Parse(json);
+        var list = MavenFeed.ParseMetadata(xml);
         Assert.Equal(["3.9.10", "3.9.9", "3.8.8"], list.Select(r => r.Version).ToArray());
         Assert.Equal("https://dlcdn.apache.org/maven/maven-3/3.9.10/binaries/apache-maven-3.9.10-bin.zip", list[0].Url);
         Assert.EndsWith(".sha512", list[0].ChecksumUrl!);
         Assert.Equal("sha512", list[0].ChecksumAlgo);
+    }
+
+    [Fact]
+    public void Maven_ParseMetadata_BadXmlReturnsEmpty()
+    {
+        Assert.Empty(MavenFeed.ParseMetadata("not xml <<"));
     }
 
     [Fact]

@@ -55,3 +55,12 @@ public sealed class ChecksumMissingException : InstallException
     {
     }
 }
+
+/// <summary>某候选源连接超时或持续过慢,已中断并尝试下一候选;全部候选如此则整体失败。</summary>
+public sealed class SlowDownloadException : InstallException
+{
+    public SlowDownloadException(string url, string reason)
+        : base($"{reason}:{new Uri(url).Host}")
+    {
+    }
+}

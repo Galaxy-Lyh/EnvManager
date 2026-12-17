@@ -17,9 +17,11 @@ public static class DownloadSources
     public const string MavenArchiveBase = "https://archive.apache.org/dist/maven/maven-3/";
     public const string DotNetBuildsBase = "https://builds.dotnet.microsoft.com/dotnet/";
     public const string DotNetHwBase = "https://mirrors.huaweicloud.com/dotnet/";
+    /// <summary>GitHub Release 加速代理前缀(Temurin 无官方国内镜像,代理仅换传输地址,哈希仍按官方校验)。</summary>
+    public const string GhProxyPrefix = "https://gh-proxy.com/";
 
     private static readonly Regex AdoptiumGithub = new(
-        @"^https://github\.com/adoptium/temurin(\d+)-binaries/releases/download/[^/]+/(.+)$",
+        @"^https://github\.com/adoptium/temurin\d+-binaries/releases/download/.+$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>主源 URL → 去重后的候选下载 URL 列表(主源在最前)。</summary>
@@ -40,11 +42,15 @@ public static class DownloadSources
             return list;
         }
 
-        // Temurin GitHub 发行 → 清华 Adoptium 镜像(目录布局按主版本号)
-        var m = AdoptiumGithub.Match(primaryUrl);
-        if (m.Success)
+        // Temurin GitHub 发行 ↔ gh-proxy 加速代理(双向互为回退)
+        if (AdoptiumGithub.IsMatch(primaryUrl))
         {
-            Add($"https://mirrors.tuna.tsinghua.edu.cn/Adoptium/{m.Groups[1].Value}/jdk/x64/windows/{m.Groups[2].Value}");
+            Add(GhProxyPrefix + primaryUrl);
+        }
+        else if (primaryUrl.StartsWith(GhProxyPrefix, StringComparison.OrdinalIgnoreCase)
+                 && AdoptiumGithub.IsMatch(primaryUrl[GhProxyPrefix.Length..]))
+        {
+            Add(primaryUrl[GhProxyPrefix.Length..]);
         }
 
         // node / maven:官方基址 ↔ 国内镜像基址前缀互换

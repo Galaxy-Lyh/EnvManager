@@ -50,14 +50,16 @@ public class DownloadSourcesTests
     }
 
     [Fact]
-    public void AdoptiumGithubUrl_GainsTunaMirror()
+    public void AdoptiumGithubUrl_GainsGhProxyFallback()
     {
-        var list = DownloadSources.Build(
-            "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u492-b09/" +
-            "OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip");
-        Assert.Contains(
-            "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip",
-            list);
+        var gh = "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u492-b09/" +
+            "OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip";
+        var list = DownloadSources.Build(gh);
+        Assert.Contains(DownloadSources.GhProxyPrefix + gh, list);
+        // 主源为代理时,官方 GitHub 地址进入回退
+        var back = DownloadSources.Build(DownloadSources.GhProxyPrefix + gh);
+        Assert.Equal(DownloadSources.GhProxyPrefix + gh, back[0]);
+        Assert.Contains(gh, back);
     }
 
     [Fact]
