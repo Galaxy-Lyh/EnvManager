@@ -45,7 +45,8 @@ internal sealed class FakeRunner : IProcessRunner
         return this;
     }
 
-    public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs) =>
+    public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs,
+        IReadOnlyDictionary<string, string?>? env = null) =>
         _byKey.TryGetValue(
             Key(fileName, args.Count > 0 ? args[0] : null),
             out var r)

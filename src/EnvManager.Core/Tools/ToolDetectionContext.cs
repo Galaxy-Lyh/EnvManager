@@ -13,7 +13,9 @@ public sealed record ProcessResult(bool TimedOut, int? ExitCode, string StdOut, 
 /// <summary>进程执行抽象(Windows 层实现;单测用假实现)。</summary>
 public interface IProcessRunner
 {
-    ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs);
+    /// <param name="env">附加到子进程的环境变量覆盖(null 值表示移除);不改动进程自身其它环境。</param>
+    ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs,
+        IReadOnlyDictionary<string, string?>? env = null);
 }
 
 /// <summary>文件系统探测抽象。</summary>
@@ -37,6 +39,13 @@ public sealed class ToolDetectionContext
 
     public required IFileSystemProbe Fs { get; init; }
     public required IProcessRunner Runner { get; init; }
+
+    /// <summary>
+    /// 注册表生效环境(系统+用户合并,用户覆盖系统)。应用进程自身的环境可能早于
+    /// 最近的事务写入(如刚配置的 JAVA_HOME),版本命令必须带上它,否则 mvn.cmd 之类
+    /// 依赖环境变量的批处理会误报失败。
+    /// </summary>
+    public IReadOnlyDictionary<string, string?>? ChildEnv { get; init; }
 
     /// <summary>常见安装根目录(如 Program Files、Program Files (x86))。</summary>
     public IReadOnlyList<string> CommonRoots { get; init; } = [];

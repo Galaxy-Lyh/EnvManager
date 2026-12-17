@@ -156,10 +156,15 @@ public sealed class MavenDetector : IToolDetector
             ToolStatus.CommandFailed => r is null ? null : $"exit={r.ExitCode} {ToolProbe.Snippet(r.Combined)}",
             _ => null,
         };
+        // mvn.cmd 依赖 JAVA_HOME 启动 JVM:命令失败且输出提到 JAVA_HOME 时给出可读原因,
+        // 而不是把批处理报错原文甩给用户
+        var javaHomeFail = status == ToolStatus.CommandFailed && r is not null
+            && r.Combined.Contains("JAVA_HOME", StringComparison.OrdinalIgnoreCase);
         return new ToolInfo
         {
             Key = Key, Name = "Maven", Status = status, Version = v, CommandPath = exe,
-            HomeVar = "MAVEN_HOME", HomePath = homeVar, Detail = detail, DetailKey = status == baseStatus ? detailKey : null,
+            HomeVar = "MAVEN_HOME", HomePath = homeVar, Detail = detail,
+            DetailKey = status == baseStatus ? detailKey : javaHomeFail ? "dtReasonMavenJavaHome" : null,
         };
     }
 }

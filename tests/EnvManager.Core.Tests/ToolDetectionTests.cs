@@ -36,7 +36,8 @@ public class ToolDetectionTests
 
         public FakeRunner(Dictionary<string, ProcessResult> byFile) => _byFile = byFile;
 
-        public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs) =>
+        public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs,
+            IReadOnlyDictionary<string, string?>? env = null) =>
             _byFile.TryGetValue(fileName, out var r) ? r : new ProcessResult(false, 1, "", "no fake entry");
     }
 

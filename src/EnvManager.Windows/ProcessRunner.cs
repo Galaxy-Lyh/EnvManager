@@ -18,7 +18,8 @@ public sealed class ProcessRunner : IProcessRunner
     /// <summary>单流最大读取字符数,超出截断。</summary>
     private const int MaxOutputChars = 256 * 1024;
 
-    public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs)
+    public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs,
+        IReadOnlyDictionary<string, string?>? env = null)
     {
         try
         {
@@ -34,7 +35,9 @@ public sealed class ProcessRunner : IProcessRunner
                           || fileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
             if (isBatch)
             {
-                // 受控批处理调用:固定检测参数,路径与参数各自加引号,避免 & ^ % 被解释
+                // cmd.exe 不识别 .NET ArgumentList 的 \" 转义(会把反斜杠+引号原样当作命令名,
+                // 报"不是内部或外部命令")。必须用原始 Arguments 字符串,并借助 /s 让 cmd
+                // 剥掉最外层一对引号,内层引号路径才能被正确解析;参数各自加引号避免 & ^ % 被解释。
                 var cmdLine = new StringBuilder().Append('"').Append(fileName).Append('"');
                 foreach (var a in args)
                 {
@@ -43,10 +46,7 @@ public sealed class ProcessRunner : IProcessRunner
 
                 psi.FileName = Path.Combine(
                     System.Environment.GetFolderPath(System.Environment.SpecialFolder.System), "cmd.exe");
-                psi.ArgumentList.Add("/d");
-                psi.ArgumentList.Add("/s");
-                psi.ArgumentList.Add("/c");
-                psi.ArgumentList.Add(cmdLine.ToString());
+                psi.Arguments = "/d /s /c \"" + cmdLine + "\"";
             }
             else
             {
@@ -54,6 +54,21 @@ public sealed class ProcessRunner : IProcessRunner
                 foreach (var a in args)
                 {
                     psi.ArgumentList.Add(a);
+                }
+            }
+
+            if (env is not null)
+            {
+                foreach (var kv in env)
+                {
+                    if (kv.Value is null)
+                    {
+                        psi.Environment.Remove(kv.Key);
+                    }
+                    else
+                    {
+                        psi.Environment[kv.Key] = kv.Value;
+                    }
                 }
             }
 

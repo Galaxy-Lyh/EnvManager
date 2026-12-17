@@ -133,7 +133,8 @@ public class SwitchPlannerTests
 
     private sealed class Runner : IProcessRunner
     {
-        public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs)
+        public ProcessResult Run(string fileName, IReadOnlyList<string> args, int timeoutMs,
+            IReadOnlyDictionary<string, string?>? env = null)
         {
             var v = fileName.Contains("jdk-21", StringComparison.OrdinalIgnoreCase) ? "21.0.2" : "17.0.9";
             return new ProcessResult(false, 0, "", $"openjdk version \"{v}\" 2024-01-01");

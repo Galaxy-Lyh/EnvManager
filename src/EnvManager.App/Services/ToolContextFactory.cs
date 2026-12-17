@@ -84,17 +84,36 @@ public static class ToolContextFactory
             }
         }
 
+        var pathDirs = ToolDetectionContext.BuildPathDirs(
+            PathParser.Split(sysVars.GetValueOrDefault("Path")),
+            PathParser.Split(usrVars.GetValueOrDefault("Path")),
+            lookup);
+
+        // 子进程环境:注册表生效值(用户覆盖系统);PATH 用展开后的生效目录,
+        // 避免应用进程继承了启动前的旧环境导致 mvn.cmd 等误报失败
+        var childEnv = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in sys)
+        {
+            childEnv[e.Name] = e.RawValue;
+        }
+
+        foreach (var e in usr)
+        {
+            childEnv[e.Name] = e.RawValue;
+        }
+
+        childEnv.Remove("Path");
+        childEnv["PATH"] = string.Join(";", pathDirs);
+
         var ctx = new ToolDetectionContext
         {
             LookupVar = lookup,
-            PathDirs = ToolDetectionContext.BuildPathDirs(
-                PathParser.Split(sysVars.GetValueOrDefault("Path")),
-                PathParser.Split(usrVars.GetValueOrDefault("Path")),
-                lookup),
+            PathDirs = pathDirs,
             Fs = new FileSystemProbe(),
             Runner = new ProcessRunner(),
             CommonRoots = roots,
             UninstallProbe = UninstallRegistryScanner.Scan,
+            ChildEnv = childEnv,
         };
 
         return new ToolEnvSnapshot { Ctx = ctx, SystemEntries = sys, UserEntries = usr };

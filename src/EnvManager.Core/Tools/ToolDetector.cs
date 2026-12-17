@@ -141,7 +141,7 @@ internal static class ToolProbe
             return (null, null);
         }
 
-        var res = ctx.Runner.Run(commandPath, args, ToolDetectionContext.VersionTimeoutMs);
+        var res = ctx.Runner.Run(commandPath, args, ToolDetectionContext.VersionTimeoutMs, ctx.ChildEnv);
         if (res.TimedOut)
         {
             return (res, null);
