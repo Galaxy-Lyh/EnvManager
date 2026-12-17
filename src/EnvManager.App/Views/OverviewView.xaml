@@ -60,7 +60,7 @@
 
             <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovTools}" Margin="0,22,0,10"/>
             <UniformGrid Columns="3">
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="18"
                                    Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
@@ -71,7 +71,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xECF0;" FontFamily="Segoe MDL2 Assets" FontSize="18"
                                    Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
@@ -82,13 +82,46 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
                                    Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
                         <StackPanel Margin="12,0,0,0">
                             <TextBlock Text="Maven" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock Text="{Binding MavenVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE909;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Git" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding GitVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE964;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="MySQL" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding MySqlVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="FFmpeg" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding FfmpegVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
                                        FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
                         </StackPanel>
                     </StackPanel>

@@ -30,10 +30,12 @@ public sealed class ToolInstaller
 {
     private const long MinFreeBytes = 512L * 1024 * 1024;
     private const int ReportIntervalMs = 400;
-    private static readonly TimeSpan FirstByteTimeout = TimeSpan.FromSeconds(30);
-    private const long StallWindowMs = 5000;
-    private const long StallGraceMs = 10000;
-    private const long MinBytesPerSec = 20 * 1024;
+    private static readonly TimeSpan FirstByteTimeout = TimeSpan.FromSeconds(45);
+    private const long StallWindowMs = 30_000;
+    private const long StallGraceMs = 60_000;
+    private const long MinBytesPerSec = 2 * 1024;
+    private static readonly TimeSpan ReadStallTimeout = TimeSpan.FromSeconds(60);
+    private const int MaxAttemptsPerSource = 3;
 
     private readonly HttpClient _http;
     private readonly string? _legacyToolsRoot;
@@ -407,42 +409,67 @@ public sealed class ToolInstaller
         string url, string zipPath, long? knownSize,
         IProgress<InstallProgress> progress, CancellationToken ct)
     {
-        // 主源失败自动按候选源(官方/镜像/归档)依次重试
+        // 主源失败自动按候选源(官方/镜像/归档)依次重试;同一源低速中断后保留 .part 断点续传
+        TryDelete(zipPath + ".part");
         Exception? last = null;
         foreach (var candidate in DownloadSources.Build(url))
         {
-            try
+            var resume = false;
+            for (var attempt = 1; attempt <= MaxAttemptsPerSource; attempt++)
             {
-                await DownloadOnceAsync(candidate, zipPath, knownSize, progress, ct).ConfigureAwait(false);
-                return;
+                try
+                {
+                    await DownloadOnceAsync(candidate, zipPath, knownSize, resume, progress, ct).ConfigureAwait(false);
+                    return;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (SlowDownloadException ex)
+                {
+                    // 超时/过慢:保留 .part,同源 Range 续传重试;多次仍无进展再换下一候选源
+                    last = ex;
+                    resume = File.Exists(zipPath + ".part");
+                }
+                catch (Exception ex)
+                {
+                    last = ex;
+                    break;
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                last = ex;
-            }
+        }
+
+        if (last is SlowDownloadException)
+        {
+            throw new InstallException(
+                $"{last.Message}(已尝试全部下载源;可稍后重试,或手动下载安装包后用「导入本地包」)", last);
         }
 
         throw last!;
     }
 
     private async Task DownloadOnceAsync(
-        string url, string zipPath, long? knownSize,
+        string url, string zipPath, long? knownSize, bool allowResume,
         IProgress<InstallProgress> progress, CancellationToken ct)
     {
         var partPath = zipPath + ".part";
+        var existing = allowResume && File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
         try
         {
-            // 首字节超时:部分源在国内握手后长期挂起,30s 拿不到响应即切下一候选源
+            // 首字节超时:部分源在国内握手后长期挂起,45s 拿不到响应即视为该源不可用
             using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             headerCts.CancelAfter(FirstByteTimeout);
+            var req = new HttpRequestMessage(HttpMethod.Get, url);
+            if (existing > 0)
+            {
+                req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(existing, null);
+            }
+
             HttpResponseMessage resp;
             try
             {
-                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token)
+                resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, headerCts.Token)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -453,20 +480,41 @@ public sealed class ToolInstaller
             using (resp)
             {
                 resp.EnsureSuccessStatusCode();
-                var total = resp.Content.Headers.ContentLength ?? knownSize;
+                // 仅当服务器支持 Range(206)才续传,否则整包重下
+                var append = existing > 0 && resp.StatusCode == System.Net.HttpStatusCode.PartialContent;
+                var start = append ? existing : 0;
+                var contentLen = resp.Content.Headers.ContentLength;
+                var total = contentLen.HasValue ? contentLen.Value + start : knownSize;
                 await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                await using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write,
-                    FileShare.None, 1 << 16, FileOptions.Asynchronous);
+                await using var dst = new FileStream(partPath, append ? FileMode.Append : FileMode.Create,
+                    FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous);
 
                 var buffer = new byte[96 * 1024];
                 var sw = Stopwatch.StartNew();
-                long done = 0;
+                long done = start;
                 long lastReportMs = 0;
                 long windowStartMs = 0;
                 long windowBytes = 0;
+                if (start > 0)
+                {
+                    progress.Report(new InstallProgress(InstallStage.Downloading, done, total, null));
+                }
+
+                using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 while (true)
                 {
-                    var n = await src.ReadAsync(buffer, ct).ConfigureAwait(false);
+                    // 断流超时:60s 完全收不到任何字节即中断(旧实现只在有数据流入时才检查速度,断流会永久卡住)
+                    readCts.CancelAfter(ReadStallTimeout);
+                    int n;
+                    try
+                    {
+                        n = await src.ReadAsync(buffer, readCts.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        throw new SlowDownloadException(url, $"下载停滞:{ReadStallTimeout.TotalSeconds:F0} 秒无数据");
+                    }
+
                     if (n <= 0)
                     {
                         break;
@@ -478,11 +526,11 @@ public sealed class ToolInstaller
                     if (sw.ElapsedMilliseconds - lastReportMs >= ReportIntervalMs)
                     {
                         lastReportMs = sw.ElapsedMilliseconds;
-                        progress.Report(new InstallProgress(
-                            InstallStage.Downloading, done, total, done / Math.Max(sw.Elapsed.TotalSeconds, 0.2)));
+                        progress.Report(new InstallProgress(InstallStage.Downloading, done, total,
+                            (done - start) / Math.Max(sw.Elapsed.TotalSeconds, 0.2)));
                     }
 
-                    // 低速熔断:运行 10s 后,5s 窗口均速仍低于阈值则中断换源(官方 CDN 被限速时不至于卡死)
+                    // 低速熔断:运行 60s 后,30s 窗口均速仍低于 2KB/s 才中断换源(慢而稳的连接优先容忍)
                     if (sw.ElapsedMilliseconds - windowStartMs >= StallWindowMs)
                     {
                         var bps = windowBytes * 1000.0 / (sw.ElapsedMilliseconds - windowStartMs);
@@ -501,6 +549,11 @@ public sealed class ToolInstaller
         catch (OperationCanceledException)
         {
             TryDelete(partPath);
+            throw;
+        }
+        catch (SlowDownloadException)
+        {
+            // 保留 .part,供同源 Range 断点续传
             throw;
         }
         catch (Exception)

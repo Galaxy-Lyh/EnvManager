@@ -2,7 +2,7 @@
 
 Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node 多版本切换、.NET/VC++/DirectX 运行库、MySQL 服务、全局下载中心**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.5-blue)
+![version](https://img.shields.io/badge/version-1.0.6-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -26,8 +26,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.5.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.5.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.0.6.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.0.6.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -118,7 +118,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.5 installer/envmanager.iss
+iscc /DMyAppVersion=1.0.6 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -129,6 +129,13 @@ iscc /DMyAppVersion=1.0.5 installer/envmanager.iss
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
 
 ## 更新日志
+
+### v1.0.6
+
+- 🐞 修复打开「下载」页后程序突然崩溃的问题:进度条对只读属性做了双向绑定,列表每次刷新都在 UI 线程抛异常,最终导致程序退出
+- ⚡ 下载不再"慢一点就自动失败":低速熔断从"跑 10 秒后 5 秒窗口 <20KB/s"放宽为"跑 60 秒后 30 秒窗口 <2KB/s";此前断流(一个字节都收不到)会永久卡住,现在 60 秒无数据才判定换源;新增**断点续传**——同源中断后保留已下部分,最多续传重试 3 次再换下一镜像,慢网络也能最终下完
+- ✨ 版本管理页纳入 Git / MySQL / FFmpeg:与 Java/Maven/Node 一样扫描已装版本,支持添加目录、下载安装、受管版本移除
+- ✨ 概览页"当前工具版本"新增 Git / MySQL / FFmpeg 三张卡片,共 6 个工具一目了然
 
 ### v1.0.5
 

@@ -41,6 +41,15 @@ public partial class OverviewViewModel : ObservableObject
     [ObservableProperty]
     private string _mavenVersion = "…";
 
+    [ObservableProperty]
+    private string _gitVersion = "…";
+
+    [ObservableProperty]
+    private string _mySqlVersion = "…";
+
+    [ObservableProperty]
+    private string _ffmpegVersion = "…";
+
     public ObservableCollection<RecentTxItem> Recent { get; } = [];
 
     public bool HasNoRecent => Recent.Count == 0;
@@ -115,6 +124,9 @@ public partial class OverviewViewModel : ObservableObject
             JavaVersion = VersionText(results, "java");
             NodeVersion = VersionText(results, "node");
             MavenVersion = VersionText(results, "maven");
+            GitVersion = VersionText(results, "git");
+            MySqlVersion = VersionText(results, "mysql");
+            FfmpegVersion = VersionText(results, "ffmpeg");
         }
         catch (OperationCanceledException)
         {
@@ -124,6 +136,7 @@ public partial class OverviewViewModel : ObservableObject
         {
             Log.Warning(ex, "概览工具版本检测失败");
             JavaVersion = NodeVersion = MavenVersion = "-";
+            GitVersion = MySqlVersion = FfmpegVersion = "-";
         }
     }
 

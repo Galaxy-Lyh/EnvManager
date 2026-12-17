@@ -85,7 +85,7 @@
                         <TextBlock Text="{Binding Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Foreground="{DynamicResource DangerBrush}"
                                    Visibility="{Binding Error, Converter={StaticResource NullEmpty2Vis}}"/>
-                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding Percent}" Margin="0,8,0,0"
+                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Margin="0,8,0,0"
                                      Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BorderBrush2}"
                                      BorderThickness="0" Visibility="{Binding HasBar, Converter={StaticResource Bool2Vis}}"/>
                     </StackPanel>

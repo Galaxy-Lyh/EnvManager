@@ -24,6 +24,9 @@ public partial class VersionsViewModel : ObservableObject
 {
     private static readonly HttpClient Http = CreateHttp();
 
+    /// <summary>版本管理页展示全部可管理工具:可切换组(Java/Maven/Node)+ 仅下载组(Git/MySQL/FFmpeg)。</summary>
+    private static readonly ToolSpec[] AllSpecs = [.. ToolCatalog.Switchable, .. ToolCatalog.Downloadable];
+
     private readonly InteractiveUserResult _user;
     private readonly IEnvironmentRepository _repository;
     private readonly EnvTransactionRunner _runner;
@@ -94,7 +97,7 @@ public partial class VersionsViewModel : ObservableObject
         {
             var snap = await ToolContextFactory.CreateAsync(_user, _repository);
             _snap = snap;
-            foreach (var spec in ToolCatalog.Switchable)
+            foreach (var spec in AllSpecs)
             {
                 _cache[spec.Key] = await Task.Run(() => VersionScanner.Scan(spec, snap.Ctx));
             }
@@ -121,7 +124,7 @@ public partial class VersionsViewModel : ObservableObject
         }
 
         Groups.Clear();
-        foreach (var spec in ToolCatalog.Switchable)
+        foreach (var spec in AllSpecs)
         {
             var versions = _cache.GetValueOrDefault(spec.Key) ?? [];
             var homeMerged = snap.Ctx.LookupVar(spec.HomeVar);
@@ -456,7 +459,7 @@ public partial class VersionsViewModel : ObservableObject
     }
 }
 
-/// <summary>一个工具(Java/Maven/Node)的版本组。</summary>
+/// <summary>一个工具的版本组(Java/Maven/Node/Git/MySQL/FFmpeg)。</summary>
 public sealed partial class ToolGroupCard : ObservableObject
 {
     public ToolGroupCard(ToolSpec spec) => Spec = spec;

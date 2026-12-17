@@ -61,7 +61,7 @@ public static class ToolCatalog
         },
     ];
 
-    /// <summary>仅支持"下载安装"、不参与版本切换列表的工具(环境检测页下载安装用)。</summary>
+    /// <summary>以"下载安装"为主、不参与 HOME 多版本互斥切换的工具(版本管理页同样展示,可扫描/添加/移除)。</summary>
     public static IReadOnlyList<ToolSpec> Downloadable { get; } =
     [
         new ToolSpec
