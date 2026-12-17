@@ -1,8 +1,8 @@
 # EnvManager · 系统环境管理器
 
-Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node 多版本切换、.NET/VC++/DirectX 运行库、MySQL 服务**,全部带事务快照,改错了可以一键撤销。
+Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node 多版本切换、.NET/VC++/DirectX 运行库、MySQL 服务、全局下载中心**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.4-blue)
+![version](https://img.shields.io/badge/version-1.0.5-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -26,8 +26,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.4.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.4.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.0.5.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.0.5.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -118,7 +118,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.4 installer/envmanager.iss
+iscc /DMyAppVersion=1.0.5 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -129,6 +129,11 @@ iscc /DMyAppVersion=1.0.4 installer/envmanager.iss
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
 
 ## 更新日志
+
+### v1.0.5
+
+- ✨ 侧边栏新增「下载」页:汇总本次运行所有模块(环境检测 / 版本管理 / 运行库 / 自动更新)的下载与安装任务——切页面、关弹窗都不丢进度,每条任务带状态、进度、速度,可取消、可一键打开安装包所在目录;下半区自动扫描下载目录列出历史安装包
+- 🐞 运行库页扫描结果(含 dxdiag)进程级缓存 5 分钟:切出页面再回来不再重新卡「正在运行 dxdiag…」,手动「重新检测」才强制刷新
 
 ### v1.0.4
 
