@@ -51,7 +51,9 @@ Name: "{group}\{cm:UninstallProgram,{code:GetAppName}}"; Filename: "{uninstallex
 Name: "{autodesktop}\{code:GetAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{code:GetAppName}}"; Flags: nowait postinstall skipifsilent
+; shellexec:应用 manifest 为 requireAdministrator,必须走 ShellExecuteEx 按清单自动提权,
+; 否则 CreateProcess 直接启动会报"错误代码 740(请求的操作需要提升)"
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{code:GetAppName}}"; Flags: nowait postinstall skipifsilent shellexec
 
 [Code]
 // 应用显示名随向导语言切换:中文向导=系统环境管理器,英文向导=EnvManager
