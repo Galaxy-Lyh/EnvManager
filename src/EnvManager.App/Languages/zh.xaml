@@ -383,10 +383,11 @@
     <sys:String x:Key="cfgErrDuplicate">变量重复:{0}</sys:String>
     <sys:String x:Key="stMirror">下载与日志</sys:String>
     <sys:String x:Key="stMirrorDesc">下载源请在"版本管理/运行库"页按软件选择;镜像仅替换下载地址,校验仍走官方哈希</sys:String>
+    <sys:String x:Key="stDownloadTitle">安装包下载目录</sys:String>
+    <sys:String x:Key="stDownloadDesc">页内下载的工具安装包统一保存到这里,可自行清理</sys:String>
     <sys:String x:Key="stDownloadChange">修改位置</sys:String>
     <sys:String x:Key="stDownloadChanged">下载目录已改为:{0}</sys:String>
-    <sys:String x:Key="fbTitle">选择文件夹</sys:String>
-    <sys:String x:Key="fbChoose">选择此文件夹</sys:String>
+    <sys:String x:Key="stPickDirFailed">打开文件夹选择框失败</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">保存设置失败</sys:String>
     <sys:String x:Key="stDiag">诊断</sys:String>
     <sys:String x:Key="stDiagDesc">诊断包仅含应用/系统信息、Path 体检统计与最近日志,不包含任何变量值</sys:String>

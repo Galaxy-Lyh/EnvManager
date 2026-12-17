@@ -54,6 +54,7 @@ public partial class SettingsViewModel : ObservableObject
     private ReleaseInfo? _latestRelease;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdateStatus))]
     private string? _updateStatus;
 
     [ObservableProperty]
@@ -87,6 +88,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsChecking => UpdateBusy;
     public bool CanCheckUpdate => !UpdateBusy;
     public bool HasUpdateInfo => LatestRelease is not null;
+    public bool HasUpdateStatus => !string.IsNullOrEmpty(UpdateStatus);
 
     /// <summary>下载目录展示:未设置时显示实际生效的默认目录。</summary>
     public string DownloadDirDisplay => string.IsNullOrWhiteSpace(DownloadDir)
@@ -333,12 +335,20 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void BrowseDownloadDir()
     {
-        var dlg = new Views.FolderBrowserDialog(UiResources.T("vrSaveDirTitle"),
-            string.IsNullOrWhiteSpace(DownloadDir) ? DownloadDirDisplay : DownloadDir)
+        string? folder;
+        try
         {
-            Owner = System.Windows.Application.Current.MainWindow,
-        };
-        if (dlg.ShowDialog() != true || dlg.SelectedFolder is null)
+            folder = ShellFolderPicker.Pick(UiResources.T("vrSaveDirTitle"),
+                string.IsNullOrWhiteSpace(DownloadDir) ? DownloadDirDisplay : DownloadDir);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"{UiResources.T("stPickDirFailed")}: {ex.Message}";
+            Log.Error(ex, "打开文件夹选择框失败");
+            return;
+        }
+
+        if (folder is null)
         {
             return;
         }
@@ -346,11 +356,11 @@ public partial class SettingsViewModel : ObservableObject
         try
         {
             var settings = SettingsStore.Load();
-            settings.DownloadDirectory = dlg.SelectedFolder;
+            settings.DownloadDirectory = folder;
             SettingsStore.Save(settings);
-            DownloadDir = dlg.SelectedFolder;
-            StatusMessage = string.Format(UiResources.T("stDownloadChanged"), dlg.SelectedFolder);
-            Log.Information("下载目录已修改:{Dir}", dlg.SelectedFolder);
+            DownloadDir = folder;
+            StatusMessage = string.Format(UiResources.T("stDownloadChanged"), folder);
+            Log.Information("下载目录已修改:{Dir}", folder);
         }
         catch (Exception ex)
         {

@@ -19,30 +19,38 @@ public static class DownloadFolderPicker
             return settings.DownloadDirectory;
         }
 
+        var commonData = System.Environment.GetFolderPath(
+            System.Environment.SpecialFolder.CommonApplicationData);
         try
         {
-            var commonData = System.Environment.GetFolderPath(
-                System.Environment.SpecialFolder.CommonApplicationData);
-            var dlg = new Views.FolderBrowserDialog(
+            var folder = ShellFolderPicker.Pick(
                 UiResources.T("vrSaveDirTitle"),
-                VersionsViewModel.DefaultDownloadFolder(commonData))
-            {
-                Owner = System.Windows.Application.Current.MainWindow,
-            };
-            if (dlg.ShowDialog() != true || dlg.SelectedFolder is null)
+                VersionsViewModel.DefaultDownloadFolder(commonData));
+            if (folder is null)
             {
                 return null;
             }
 
-            settings.DownloadDirectory = dlg.SelectedFolder;
+            settings.DownloadDirectory = folder;
             SettingsStore.Save(settings);
-            Log.Information("下载保存目录已选定并记住:{Dir}", dlg.SelectedFolder);
-            return dlg.SelectedFolder;
+            Log.Information("下载保存目录已选定并记住:{Dir}", folder);
+            return folder;
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "选择保存目录失败");
-            return null;
+            // 弹框本身故障时回退默认目录,不让下载莫名变成"取消下载"
+            Log.Warning(ex, "选择保存目录失败,回退默认目录");
+            var fallback = VersionsViewModel.DefaultDownloadFolder(commonData);
+            try
+            {
+                Directory.CreateDirectory(fallback);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            return fallback;
         }
     }
 }

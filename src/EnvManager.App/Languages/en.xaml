@@ -383,10 +383,11 @@
     <sys:String x:Key="cfgErrDuplicate">Duplicate variable: {0}</sys:String>
     <sys:String x:Key="stMirror">Downloads &amp; Logging</sys:String>
     <sys:String x:Key="stMirrorDesc">Pick download sources per tool on the Versions / Runtimes pages; mirrors only replace download URLs, checksums still come from official feeds</sys:String>
+    <sys:String x:Key="stDownloadTitle">Installer download folder</sys:String>
+    <sys:String x:Key="stDownloadDesc">Tool installers downloaded in-app are saved here; feel free to clean them up</sys:String>
     <sys:String x:Key="stDownloadChange">Change location</sys:String>
     <sys:String x:Key="stDownloadChanged">Download folder changed to: {0}</sys:String>
-    <sys:String x:Key="fbTitle">Select Folder</sys:String>
-    <sys:String x:Key="fbChoose">Choose This Folder</sys:String>
+    <sys:String x:Key="stPickDirFailed">Failed to open folder picker</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">Failed to save settings</sys:String>
     <sys:String x:Key="stDiag">Diagnostics</sys:String>
     <sys:String x:Key="stDiagDesc">The diagnostics package contains only app/system info, Path health statistics and recent logs — no variable values</sys:String>
