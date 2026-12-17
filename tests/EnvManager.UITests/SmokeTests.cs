@@ -69,8 +69,8 @@ public class SmokeTests
     {
         _fx.NavigateTo("设置");
         Assert.NotNull(_fx.WaitUntil(() => _fx.FindByName("自动更新"), 10000));
-        Assert.NotNull(_fx.FindByName("日志级别"));
-        Assert.NotNull(_fx.FindByName("下载目录"));
+        Assert.NotNull(_fx.FindByName("检查更新"));
+        Assert.NotNull(_fx.FindByName("修改位置"));
         Assert.NotNull(_fx.FindByName("启动时检查(每天最多一次)"));
     }
 

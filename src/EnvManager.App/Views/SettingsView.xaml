@@ -43,39 +43,19 @@
             </Border>
 
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource stDownloadTitle}" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextBrush}"/>
-                    <TextBlock Text="{DynamicResource stDownloadDesc}" FontSize="11"
-                               Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition/>
-                            <RowDefinition/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource stDownloadDir}" FontSize="12"
-                                   Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center" Margin="0,0,10,6"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" FontSize="12" Padding="6,4" Margin="0,0,0,6"
-                                 Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="{DynamicResource stDownloadDirHint}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource stLogLevel}" FontSize="12"
-                                   Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <ComboBox Grid.Row="1" Grid.Column="1" FontSize="12" Height="26" HorizontalAlignment="Left" Width="140"
-                                  SelectedValuePath="Tag" SelectedValue="{Binding LogLevel}">
-                            <ComboBoxItem Tag="Debug" Content="Debug"/>
-                            <ComboBoxItem Tag="Information" Content="Information"/>
-                            <ComboBoxItem Tag="Warning" Content="Warning"/>
-                            <ComboBoxItem Tag="Error" Content="Error"/>
-                        </ComboBox>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="{DynamicResource stMirrorSave}" Padding="12,5" Command="{Binding SaveMirrorsCommand}"/>
+                <Grid>
+                    <StackPanel Margin="0,0,140,0">
+                        <TextBlock Text="{DynamicResource stDownloadTitle}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{DynamicResource stDownloadDesc}" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding DownloadDirDisplay}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Text2Brush}" Margin="0,8,0,0"/>
                     </StackPanel>
-                </StackPanel>
+                    <Button Content="{DynamicResource stDownloadChange}" Padding="12,5"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Command="{Binding BrowseDownloadDirCommand}"/>
+                </Grid>
             </Border>
 
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
@@ -84,24 +64,7 @@
                                Foreground="{DynamicResource TextBrush}"/>
                     <TextBlock Text="{DynamicResource stUpdateRepoHint}" FontSize="11"
                                Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="GitHub" FontSize="12" Foreground="{DynamicResource Text2Brush}"
-                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox Grid.Column="1" FontSize="12" Padding="6,4"
-                                 Text="{Binding UpdateRepo, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="owner/repo"/>
-                        <ComboBox Grid.Column="2" Width="110" Margin="10,0,0,0" FontSize="12" VerticalAlignment="Center"
-                                  SelectedValuePath="Tag" SelectedValue="{Binding UpdateChannel}">
-                            <ComboBoxItem Tag="stable" Content="{DynamicResource stUpdateChannelStable}"/>
-                            <ComboBoxItem Tag="prerelease" Content="{DynamicResource stUpdateChannelPre}"/>
-                        </ComboBox>
-                    </Grid>
-                    <CheckBox Content="{DynamicResource stUpdateCheckStart}" Margin="0,10,0,0" FontSize="12"
+                    <CheckBox Content="{DynamicResource stUpdateCheckStart}" FontSize="12"
                               Foreground="{DynamicResource Text2Brush}"
                               IsChecked="{Binding CheckUpdateOnStart}"/>
                     <TextBlock Style="{StaticResource UpdateStatusText}" Text="{Binding UpdateStatus}"/>
@@ -109,8 +72,6 @@
                                Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"
                                Visibility="{Binding HasUpdateInfo, Converter={StaticResource Bool2Vis}}"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="{DynamicResource stMirrorSave}" Padding="12,5" Margin="0,0,8,0"
-                                Command="{Binding SaveMirrorsCommand}"/>
                         <Button Content="{DynamicResource stUpdateCheckBtn}" Padding="12,5" Margin="0,0,8,0"
                                 Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding CanCheckUpdate}"/>
                         <Button Content="{DynamicResource stUpdateDownloadBtn}" Padding="12,5" Margin="0,0,8,0"

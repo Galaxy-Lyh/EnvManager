@@ -31,22 +31,15 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
+    [NotifyPropertyChangedFor(nameof(DownloadDirDisplay))]
     private string? _statusMessage;
-
-    /// <summary>运行日志级别(Serilog 名称)。</summary>
-    [ObservableProperty]
-    private string _logLevel = "Information";
 
     [ObservableProperty]
     private string _downloadDir = "";
 
-    // ---------- 第 22 步:自动更新状态 ----------
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasUpdateInfo))]
-    private string? _updateRepo;
-
-    [ObservableProperty]
-    private string _updateChannel = "stable";
+    // 更新仓库与通道不再提供界面编辑:仓库用设置默认值,日志级别由系统自动管理
+    private readonly string _updateRepo;
+    private readonly string _updateChannel;
 
     [ObservableProperty]
     private bool _checkUpdateOnStart = true;
@@ -75,10 +68,11 @@ public partial class SettingsViewModel : ObservableObject
         _repository = repository;
         _runner = runner;
         var settings = SettingsStore.Load();
-        UpdateRepo = settings.UpdateRepo ?? "";
-        UpdateChannel = settings.UpdateChannel;
+        _updateRepo = string.IsNullOrWhiteSpace(settings.UpdateRepo)
+            ? new AppSettings().UpdateRepo!
+            : settings.UpdateRepo!.Trim();
+        _updateChannel = settings.UpdateChannel == "prerelease" ? "prerelease" : "stable";
         CheckUpdateOnStart = settings.CheckUpdateOnStart;
-        LogLevel = string.IsNullOrEmpty(settings.LogLevel) ? "Information" : settings.LogLevel;
         DownloadDir = settings.DownloadDirectory ?? "";
     }
 
@@ -91,8 +85,14 @@ public partial class SettingsViewModel : ObservableObject
 
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
     public bool IsChecking => UpdateBusy;
-    public bool CanCheckUpdate => !UpdateBusy && !string.IsNullOrWhiteSpace(UpdateRepo);
+    public bool CanCheckUpdate => !UpdateBusy;
     public bool HasUpdateInfo => LatestRelease is not null;
+
+    /// <summary>下载目录展示:未设置时显示实际生效的默认目录。</summary>
+    public string DownloadDirDisplay => string.IsNullOrWhiteSpace(DownloadDir)
+        ? VersionsViewModel.DefaultDownloadFolder(
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData))
+        : DownloadDir;
 
     public string VersionText =>
         $"{UiResources.T("appName")} {typeof(App).Assembly.GetName().Version} · .NET {System.Environment.Version}";
@@ -106,7 +106,7 @@ public partial class SettingsViewModel : ObservableObject
 
     private async Task CheckUpdateCoreAsync(bool manual)
     {
-        var repo = UpdateRepo?.Trim();
+        var repo = _updateRepo;
         if (string.IsNullOrEmpty(repo) || !repo.Contains('/'))
         {
             if (manual)
@@ -132,7 +132,7 @@ public partial class SettingsViewModel : ObservableObject
         {
             var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             _updateCts = cts;
-            var res = await _updates.CheckAsync(repo, UpdateChannel, CurrentVersion, cts.Token);
+            var res = await _updates.CheckAsync(repo, _updateChannel, CurrentVersion, cts.Token);
             var settings = SettingsStore.Load();
             settings.LastUpdateCheckAt = DateTimeOffset.Now;
             SettingsStore.Save(settings);
@@ -314,29 +314,48 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    // ---------- 第 20 步:下载镜像设置 ----------
+    // ---------- 下载目录与启动检查:修改即保存 ----------
 
-    [RelayCommand]
-    private void SaveMirrors()
+    partial void OnCheckUpdateOnStartChanged(bool value)
     {
         try
         {
             var settings = SettingsStore.Load();
-            settings.UpdateRepo = string.IsNullOrWhiteSpace(UpdateRepo) ? null : UpdateRepo.Trim();
-            settings.UpdateChannel = UpdateChannel == "prerelease" ? "prerelease" : "stable";
-            settings.CheckUpdateOnStart = CheckUpdateOnStart;
-            settings.LogLevel = string.IsNullOrWhiteSpace(LogLevel) ? "Information" : LogLevel.Trim();
-            settings.DownloadDirectory = string.IsNullOrWhiteSpace(DownloadDir) ? null : DownloadDir.Trim();
+            settings.CheckUpdateOnStart = value;
             SettingsStore.Save(settings);
-            App.ReconfigureLogging(settings.LogLevel);
-            StatusMessage = UiResources.T("stMirrorSaved");
-            Log.Information("已保存设置:Repo={Repo},Dir={Dir},Level={Level}",
-                settings.UpdateRepo, settings.DownloadDirectory, settings.LogLevel);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "保存启动检查设置失败");
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseDownloadDir()
+    {
+        var dlg = new Views.FolderBrowserDialog(UiResources.T("vrSaveDirTitle"),
+            string.IsNullOrWhiteSpace(DownloadDir) ? DownloadDirDisplay : DownloadDir)
+        {
+            Owner = System.Windows.Application.Current.MainWindow,
+        };
+        if (dlg.ShowDialog() != true || dlg.SelectedFolder is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var settings = SettingsStore.Load();
+            settings.DownloadDirectory = dlg.SelectedFolder;
+            SettingsStore.Save(settings);
+            DownloadDir = dlg.SelectedFolder;
+            StatusMessage = string.Format(UiResources.T("stDownloadChanged"), dlg.SelectedFolder);
+            Log.Information("下载目录已修改:{Dir}", dlg.SelectedFolder);
         }
         catch (Exception ex)
         {
             StatusMessage = $"{UiResources.T("stMirrorSaveFailed")}: {ex.Message}";
-            Log.Error(ex, "保存设置失败");
+            Log.Error(ex, "保存下载目录失败");
         }
     }
 

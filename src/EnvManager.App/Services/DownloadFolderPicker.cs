@@ -23,20 +23,21 @@ public static class DownloadFolderPicker
         {
             var commonData = System.Environment.GetFolderPath(
                 System.Environment.SpecialFolder.CommonApplicationData);
-            var dlg = new Microsoft.Win32.OpenFolderDialog
+            var dlg = new Views.FolderBrowserDialog(
+                UiResources.T("vrSaveDirTitle"),
+                VersionsViewModel.DefaultDownloadFolder(commonData))
             {
-                Title = UiResources.T("vrSaveDirTitle"),
-                InitialDirectory = VersionsViewModel.DefaultDownloadFolder(commonData),
+                Owner = System.Windows.Application.Current.MainWindow,
             };
-            if (dlg.ShowDialog() != true)
+            if (dlg.ShowDialog() != true || dlg.SelectedFolder is null)
             {
                 return null;
             }
 
-            settings.DownloadDirectory = dlg.FolderName;
+            settings.DownloadDirectory = dlg.SelectedFolder;
             SettingsStore.Save(settings);
-            Log.Information("下载保存目录已选定并记住:{Dir}", dlg.FolderName);
-            return dlg.FolderName;
+            Log.Information("下载保存目录已选定并记住:{Dir}", dlg.SelectedFolder);
+            return dlg.SelectedFolder;
         }
         catch (Exception ex)
         {
