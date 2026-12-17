@@ -173,8 +173,11 @@ public partial class FolderBrowserDialog : Window
                 }
             }
 
-            current.IsSelected = true;
-            current.BringIntoView();
+            if (current is not null)
+            {
+                current.IsSelected = true;
+                current.BringIntoView();
+            }
         }
         catch (Exception)
         {
