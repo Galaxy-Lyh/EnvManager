@@ -70,7 +70,7 @@ public sealed class RuntimeInstallService
         {
             try
             {
-                return await DownloadOnceAsync(candidate, final, pkg.SizeBytes, progress, ct);
+                return await DownloadOnceAsync(candidate, final, pkg.SizeBytes, progress, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -99,7 +99,8 @@ public sealed class RuntimeInstallService
             HttpResponseMessage resp;
             try
             {
-                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -111,7 +112,7 @@ public sealed class RuntimeInstallService
                 resp.EnsureSuccessStatusCode();
                 long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : sizeHint;
 
-                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
                 await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
                 var buf = new byte[81920];
                 long done = 0;
@@ -120,9 +121,9 @@ public sealed class RuntimeInstallService
                 long windowStartMs = 0;
                 long windowBytes = 0;
                 int n;
-                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
                 {
-                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                     done += n;
                     windowBytes += n;
                     if (sw.ElapsedMilliseconds >= ReportIntervalMs)
@@ -175,8 +176,8 @@ public sealed class RuntimeInstallService
             if (!string.IsNullOrEmpty(expectedHex))
             {
                 var actual = pkg.HashAlgo.Equals("sha256", StringComparison.OrdinalIgnoreCase)
-                    ? await HashUtil.Sha256FileAsync(filePath, CancellationToken.None)
-                    : await HashUtil.Sha512FileAsync(filePath, CancellationToken.None);
+                    ? await HashUtil.Sha256FileAsync(filePath, CancellationToken.None).ConfigureAwait(false)
+                    : await HashUtil.Sha512FileAsync(filePath, CancellationToken.None).ConfigureAwait(false);
                 if (!HashUtil.HexEquals(expectedHex, actual))
                 {
                     TryDelete(filePath);

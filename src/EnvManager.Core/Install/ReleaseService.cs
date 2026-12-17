@@ -31,7 +31,7 @@ public sealed class ReleaseService
                     {
                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
                         linked.CancelAfter(MetaTimeout);
-                        var json = await _http.GetStringAsync(AdoptiumFeed.UrlFor(feature), linked.Token);
+                        var json = await _http.GetStringAsync(AdoptiumFeed.UrlFor(feature), linked.Token).ConfigureAwait(false);
                         return AdoptiumFeed.Parse("java", json, javaCnMirror);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -66,7 +66,7 @@ public sealed class ReleaseService
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 linked.CancelAfter(MetaTimeout);
-                var json = await _http.GetStringAsync(NodeFeed.OfficialBase + "index.json", linked.Token);
+                var json = await _http.GetStringAsync(NodeFeed.OfficialBase + "index.json", linked.Token).ConfigureAwait(false);
                 var list = NodeFeed.Parse(json, nodeMirrorBase);
                 // 只保留近期版本,避免列表过长(索引本身按新→旧排列)
                 return list.Take(40).ToList();
@@ -81,7 +81,7 @@ public sealed class ReleaseService
                     {
                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
                         linked.CancelAfter(MetaTimeout);
-                        xml = await _http.GetStringAsync(meta, linked.Token);
+                        xml = await _http.GetStringAsync(meta, linked.Token).ConfigureAwait(false);
                         break;
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -111,7 +111,7 @@ public sealed class ReleaseService
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linked.CancelAfter(MetaTimeout);
-        return await _http.GetStringAsync(url, linked.Token);
+        return await _http.GetStringAsync(url, linked.Token).ConfigureAwait(false);
     }
 
     /// <summary>semver 降序比较(主.次.安…,含 +build 时按数值段比较)。</summary>

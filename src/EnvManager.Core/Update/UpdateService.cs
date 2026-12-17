@@ -140,13 +140,13 @@ public sealed class UpdateService
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.UserAgent.ParseAdd("EnvManager/update-check");
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
-            using var resp = await _http.SendAsync(req, ct);
+            using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
             {
                 return new UpdateCheckResult(null, false, $"http_{(int)resp.StatusCode}");
             }
 
-            var json = await resp.Content.ReadAsStringAsync(ct);
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             var releases = ParseReleases(json);
             var latest = channel == "prerelease"
                 ? releases.FirstOrDefault()
@@ -245,7 +245,7 @@ public sealed class UpdateService
         {
             try
             {
-                return await DownloadOnceAsync(url, asset.Name, final, asset.Size, progress, ct);
+                return await DownloadOnceAsync(url, asset.Name, final, asset.Size, progress, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -273,7 +273,8 @@ public sealed class UpdateService
             HttpResponseMessage resp;
             try
             {
-                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -285,7 +286,7 @@ public sealed class UpdateService
                 resp.EnsureSuccessStatusCode();
                 long? total = resp.Content.Headers.ContentLength is > 0 and var t ? t : sizeHint;
 
-                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
                 await using var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
                 var buf = new byte[81920];
                 long done = 0;
@@ -294,9 +295,9 @@ public sealed class UpdateService
                 long windowStartMs = 0;
                 long windowBytes = 0;
                 int n;
-                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
                 {
-                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                     done += n;
                     windowBytes += n;
                     if (sw.ElapsedMilliseconds >= 500)
@@ -341,13 +342,13 @@ public sealed class UpdateService
 
         try
         {
-            using var resp = await _http.GetAsync(sums.Url, ct);
+            using var resp = await _http.GetAsync(sums.Url, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            var text = await resp.Content.ReadAsStringAsync(ct);
+            var text = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             foreach (var line in text.Split('\n'))
             {
                 var parts = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);

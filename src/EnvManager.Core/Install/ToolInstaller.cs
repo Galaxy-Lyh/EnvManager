@@ -81,7 +81,7 @@ public sealed class ToolInstaller
             if (release.ChecksumUrl is not null)
             {
                 algo = release.ChecksumAlgo;
-                var text = await GetChecksumTextSafeAsync(release.ChecksumUrl, ct);
+                var text = await GetChecksumTextSafeAsync(release.ChecksumUrl, ct).ConfigureAwait(false);
                 expected = algo == "sha512"
                     ? MavenFeed.ParseSha512(text)
                     : NodeFeed.ParseShasums(text, release.ChecksumFileName ?? release.FileName);
@@ -101,7 +101,7 @@ public sealed class ToolInstaller
         if (File.Exists(zipPath))
         {
             progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
-            if (HashEquals(zipPath, expected, algo, ct))
+            if (await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
             {
                 verified = true;
             }
@@ -113,12 +113,12 @@ public sealed class ToolInstaller
 
         if (!verified)
         {
-            await DownloadAsync(release.Url, zipPath, release.SizeBytes, progress, ct);
-            if (!HashEquals(zipPath, expected, algo, ct))
+            await DownloadAsync(release.Url, zipPath, release.SizeBytes, progress, ct).ConfigureAwait(false);
+            if (!await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
             {
                 var actual = algo == "sha512"
-                    ? HashUtil.Sha512FileAsync(zipPath, CancellationToken.None).GetAwaiter().GetResult()
-                    : HashUtil.Sha256FileAsync(zipPath, CancellationToken.None).GetAwaiter().GetResult();
+                    ? await HashUtil.Sha512FileAsync(zipPath, CancellationToken.None).ConfigureAwait(false)
+                    : await HashUtil.Sha256FileAsync(zipPath, CancellationToken.None).ConfigureAwait(false);
                 TryDelete(zipPath);
                 throw new HashMismatchException(expected, actual);
             }
@@ -264,7 +264,7 @@ public sealed class ToolInstaller
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 linked.CancelAfter(TimeSpan.FromSeconds(20));
-                return await _http.GetStringAsync(candidate, linked.Token);
+                return await _http.GetStringAsync(candidate, linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -317,7 +317,7 @@ public sealed class ToolInstaller
         {
             try
             {
-                await DownloadOnceAsync(candidate, zipPath, knownSize, progress, ct);
+                await DownloadOnceAsync(candidate, zipPath, knownSize, progress, ct).ConfigureAwait(false);
                 return;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -346,7 +346,8 @@ public sealed class ToolInstaller
             HttpResponseMessage resp;
             try
             {
-                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+                resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headerCts.Token)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -357,7 +358,7 @@ public sealed class ToolInstaller
             {
                 resp.EnsureSuccessStatusCode();
                 var total = resp.Content.Headers.ContentLength ?? knownSize;
-                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
                 await using var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write,
                     FileShare.None, 1 << 16, FileOptions.Asynchronous);
 
@@ -369,13 +370,13 @@ public sealed class ToolInstaller
                 long windowBytes = 0;
                 while (true)
                 {
-                    var n = await src.ReadAsync(buffer, ct);
+                    var n = await src.ReadAsync(buffer, ct).ConfigureAwait(false);
                     if (n <= 0)
                     {
                         break;
                     }
 
-                    await dst.WriteAsync(buffer.AsMemory(0, n), ct);
+                    await dst.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
                     done += n;
                     windowBytes += n;
                     if (sw.ElapsedMilliseconds - lastReportMs >= ReportIntervalMs)
@@ -413,11 +414,12 @@ public sealed class ToolInstaller
         }
     }
 
-    private static bool HashEquals(string file, string expectedHex, string algo, CancellationToken ct)
+    private static async Task<bool> HashEqualsAsync(string file, string expectedHex, string algo, CancellationToken ct)
     {
+        // 必须真异步:同步阻塞(UI 线程 GetResult)会与哈希任务的上下文回调形成死锁
         var actual = algo == "sha512"
-            ? HashUtil.Sha512FileAsync(file, ct).GetAwaiter().GetResult()
-            : HashUtil.Sha256FileAsync(file, ct).GetAwaiter().GetResult();
+            ? await HashUtil.Sha512FileAsync(file, ct).ConfigureAwait(false)
+            : await HashUtil.Sha256FileAsync(file, ct).ConfigureAwait(false);
         return HashUtil.HexEquals(expectedHex, actual);
     }
 

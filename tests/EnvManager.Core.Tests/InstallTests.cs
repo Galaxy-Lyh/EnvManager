@@ -240,6 +240,98 @@ public class InstallTests : IDisposable
     }
 
     [Fact]
+    public async Task Installer_UnderSingleThreadedSyncContext_CompletesWithoutDeadlock()
+    {
+        // 回归:下载完成后在 UI 同步上下文里同步阻塞等哈希会永久死锁(界面卡死)。
+        // 用单线程泵上下文模拟 WPF UI 线程,InstallAsync 必须在超时前完成。
+        var zip = MakeZip(_tmp, ("root/bin/java.exe", "MZ"), ("root/README", "hi"));
+        var bytes = File.ReadAllBytes(zip);
+        var sha = await HashUtil.Sha256FileAsync(zip, CancellationToken.None);
+        var http = new HttpClient(new StubZipHandler(bytes));
+        var tools = Path.Combine(_tmp, "tools-pump");
+        var dl = Path.Combine(_tmp, "dl-pump");
+        var installer = new ToolInstaller(http, tools, dl);
+        var release = new RemoteRelease
+        {
+            ToolKey = "java", Version = "9.9.9", Url = "https://x/y.zip", FileName = "y.zip",
+            Sha256Hex = sha,
+        };
+
+        Exception? error = null;
+        var done = new ManualResetEventSlim();
+        var ctx = new PumpContext();
+        var thread = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(ctx);
+            try
+            {
+                var t = installer.InstallAsync(release, JavaSpec(),
+                    new Progress<InstallProgress>(_ => { }), CancellationToken.None, dl);
+                ctx.RunLoop(t, 15000);
+                t.GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+            finally
+            {
+                done.Set();
+            }
+        });
+        thread.IsBackground = true;
+        thread.Start();
+        Assert.True(done.Wait(TimeSpan.FromSeconds(25)), "InstallAsync 在单线程同步上下文中未完成(疑似死锁)");
+        Assert.Null(error);
+        Assert.True(File.Exists(Path.Combine(tools, "java", "9.9.9", "bin", "java.exe")));
+    }
+
+    private sealed class StubZipHandler : HttpMessageHandler
+    {
+        private readonly byte[] _zip;
+        public StubZipHandler(byte[] zip) => _zip = zip;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(_zip),
+            });
+    }
+
+    private sealed class PumpContext : SynchronizationContext
+    {
+        private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback D, object? S)> _q = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => _q.Add((d, state));
+
+        public override SynchronizationContext CreateCopy() => this;
+
+        public void RunLoop(Task until, int timeoutMs)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (!until.IsCompleted)
+            {
+                if (sw.ElapsedMilliseconds > timeoutMs)
+                {
+                    throw new TimeoutException("任务在单线程同步上下文中未完成(sync-over-async 死锁)");
+                }
+
+                try
+                {
+                    if (_q.TryTake(out var item, 50))
+                    {
+                        item.D(item.S);
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void Installer_IsManagedRoot_Guards()
     {
         var installer = new ToolInstaller(new HttpClient(), @"C:\pd\EnvManager\Tools", @"C:\pd\EnvManager\dl");
