@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,13 +29,8 @@ public partial class VersionsViewModel : ObservableObject
     private readonly EnvTransactionRunner _runner;
     private ToolEnvSnapshot? _snap;
     private readonly Dictionary<string, List<InstalledVersion>> _cache = new();
-    private readonly Dictionary<string, List<RemoteRelease>> _releaseCache = new();
     private readonly Dictionary<string, bool> _scopeSel = new();
-    private readonly ReleaseService _releases = new(Http);
     private readonly ToolInstaller _installer;
-    private CancellationTokenSource? _downloadCts;
-    private string? _downloadKey;
-    private bool _aclApplied;
 
     public ObservableCollection<ToolGroupCard> Groups { get; } = [];
 
@@ -168,9 +161,6 @@ public partial class VersionsViewModel : ObservableObject
             group.AddRequested = () => AddVersionAsync(group);
             group.SwitchRequested = row => SwitchAsync(group, row);
             group.SystemScope = _scopeSel.GetValueOrDefault(spec.Key);
-            group.MirrorLabels = [UiResources.T("vrMirrorOfficial"), UiResources.T("vrMirrorCn")];
-            group.MirrorIndex = MirrorIndexOf(spec.Key);
-            group.MirrorChanged = (g, idx) => OnMirrorChanged(g, idx);
             group.PropertyChanged += (_, ev) =>
             {
                 if (ev.PropertyName == nameof(ToolGroupCard.SystemScope))
@@ -178,18 +168,23 @@ public partial class VersionsViewModel : ObservableObject
                     _scopeSel[spec.Key] = group.SystemScope;
                 }
             };
-            group.LoadReleasesRequested = () => LoadReleasesAsync(group);
-            group.DownloadRequested = (g, row) => DownloadAsync(g, row);
-            group.CancelRequested = CancelDownload;
+            group.DownloadNewRequested = () => DownloadNewAsync(group);
             group.RemoveRequested = (g, row) => RemoveManagedAsync(g, row);
-            group.OpenDownloadsRequested = OpenDownloads;
-            AttachReleases(group);
-            if (_downloadKey == spec.Key && _downloadCts is not null)
-            {
-                group.Downloading = true;
-            }
-
             Groups.Add(group);
+        }
+    }
+
+    /// <summary>"下载新版本"弹出独立安装窗口(与环境检测页一致):选版本/下载源/作用域 → 下载安装。</summary>
+    private async Task DownloadNewAsync(ToolGroupCard group)
+    {
+        var dlg = new ToolInstallDialog(group.Spec, _user, _repository, _runner)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            SetWarning(dlg.ResultNote ?? string.Format(UiResources.T("diDone"), group.Spec.Name, dlg.InstalledVersion));
+            await ScanAsync();
         }
     }
 
@@ -410,235 +405,6 @@ public partial class VersionsViewModel : ObservableObject
         };
     }
 
-    private void OnMirrorChanged(ToolGroupCard group, int index)
-    {
-        try
-        {
-            var s = SettingsStore.Load();
-            switch (group.Spec.Key)
-            {
-                case "node":
-                    s.NodeMirrorBase = index == 1 ? DownloadSources.NodeCnBase : null;
-                    break;
-                case "maven":
-                    s.MavenMirrorBase = index == 1 ? DownloadSources.MavenCnBase : null;
-                    break;
-                case "java":
-                    s.JavaCnMirror = index == 1;
-                    break;
-            }
-
-            SettingsStore.Save(s);
-            _releaseCache.Remove(group.Spec.Key);
-            group.Releases.Clear();
-            _ = LoadReleasesAsync(group);
-            Log.Information("{Tool} 下载源切换为{Src}", group.Spec.Key, index == 1 ? "国内镜像" : "官方");
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "保存下载源选择失败");
-        }
-    }
-
-    private async Task LoadReleasesAsync(ToolGroupCard group)
-    {
-        if (group.ReleasesLoading)
-        {
-            return;
-        }
-
-        group.ReleasesLoading = true;
-        group.ReleasesError = null;
-        try
-        {
-            var settings = SettingsStore.Load();
-            var list = await _releases.GetReleasesAsync(
-                group.Spec.Key, settings.NodeMirrorBase, settings.MavenMirrorBase,
-                CancellationToken.None, settings.JavaCnMirror);
-            _releaseCache[group.Spec.Key] = [.. list];
-            if (list.Count == 0)
-            {
-                group.ReleasesError = UiResources.T("vrReleasesEmpty");
-            }
-        }
-        catch (Exception ex)
-        {
-            group.ReleasesError = $"{UiResources.T("vrReleasesFailed")}: {ex.Message}";
-            Log.Warning(ex, "获取 {Tool} 可下载版本列表失败", group.Spec.Key);
-        }
-
-        group.ReleasesLoading = false;
-        AttachReleases(group);
-    }
-
-    /// <summary>把缓存的可下载版本挂到卡片上,并标记已安装项;语言切换重建卡片后也要调用。</summary>
-    private void AttachReleases(ToolGroupCard group)
-    {
-        group.Releases.Clear();
-        foreach (var r in _releaseCache.GetValueOrDefault(group.Spec.Key) ?? [])
-        {
-            var dir = Path.Combine(_installer.ToolsRoot, group.Spec.Key, ToolInstaller.Sanitize(r.Version));
-            var installed = group.Versions.Any(v =>
-                PathParser.NormalizeForCompare(v.Root) == PathParser.NormalizeForCompare(dir));
-            group.Releases.Add(new ReleaseRow(r, installed));
-        }
-    }
-
-    private async Task DownloadAsync(ToolGroupCard group, ReleaseRow row)
-    {
-        if (_downloadCts is not null)
-        {
-            SetWarning(UiResources.T("vrDownloadBusy"));
-            return;
-        }
-
-        if (row.IsInstalled)
-        {
-            SetWarning(UiResources.T("vrAlreadyInstalled"));
-            return;
-        }
-
-        var cts = new CancellationTokenSource();
-        _downloadCts = cts;
-        _downloadKey = group.Spec.Key;
-        group.Downloading = true;
-        group.Percent = 0;
-        group.ProgressText = UiResources.T("vrStagePreparing");
-        try
-        {
-            // 用户自选安装包保存位置(默认上次的目录 / 系统"下载"文件夹);取消则中止
-            var saveDir = PickSaveFolder();
-            if (saveDir is null)
-            {
-                SetWarning(UiResources.T("vrCancelled"));
-                return;
-            }
-
-            var progress = new Progress<InstallProgress>(p => ApplyProgress(group, p));
-            var entry = await _installer.InstallAsync(row.R, group.Spec, progress, cts.Token, saveDir);
-            if (!_aclApplied)
-            {
-                _aclApplied = true;
-                var aclErr = ToolDirectoryAcl.TryApply(_installer.ToolsRoot);
-                if (aclErr is not null)
-                {
-                    Log.Warning("受管工具目录 ACL 设置失败:{Error}", aclErr);
-                }
-            }
-
-            Log.Information("已安装受管 {Tool} {Version}:{Root}", entry.ToolKey, entry.Version, entry.Root);
-            SetWarning(string.Format(UiResources.T("vrInstalled"), entry.Version));
-            await ScanAsync();
-        }
-        catch (OperationCanceledException)
-        {
-            SetWarning(cts.IsCancellationRequested
-                ? UiResources.T("vrCancelled")
-                : $"{UiResources.T("vrNetFail")}: timeout/cancel");
-        }
-        catch (TargetExistsException)
-        {
-            SetWarning(UiResources.T("vrTargetExists"));
-        }
-        catch (HashMismatchException ex)
-        {
-            SetWarning($"{UiResources.T("vrHashMismatch")}. {ex.Message}");
-        }
-        catch (DiskSpaceException ex)
-        {
-            SetWarning($"{UiResources.T("vrDiskFull")}. {ex.Message}");
-        }
-        catch (PackageStructureException ex)
-        {
-            SetWarning($"{UiResources.T("vrBadPackage")}. {ex.Message}");
-        }
-        catch (ChecksumMissingException ex)
-        {
-            SetWarning($"{UiResources.T("vrChecksumMissing")}. {ex.Message}");
-        }
-        catch (HttpRequestException ex)
-        {
-            SetWarning($"{UiResources.T("vrNetFail")}: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            SetWarning($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
-            Log.Error(ex, "安装 {Tool} {Version} 失败", group.Spec.Key, row.Version);
-        }
-        finally
-        {
-            _downloadCts.Dispose();
-            _downloadCts = null;
-            _downloadKey = null;
-            group.Downloading = false;
-            group.Percent = 0;
-            group.ProgressText = "";
-        }
-    }
-
-    /// <summary>保存目录:首次弹一次选择框并记住,之后所有下载直接复用;返回 null 表示用户取消。</summary>
-    private static string? PickSaveFolder() => DownloadFolderPicker.PickOnce();
-
-    /// <summary>进度回调(Progress&lt;T&gt; 已投递回 UI 线程);语言切换重建卡片后按 key 找当前卡片。</summary>
-    private void ApplyProgress(ToolGroupCard group, InstallProgress p)
-    {
-        var card = Groups.FirstOrDefault(g => g.Spec.Key == group.Spec.Key) ?? group;
-        switch (p.Stage)
-        {
-            case InstallStage.Downloading:
-            {
-                if (p.BytesTotal is > 0 and var total)
-                {
-                    card.Percent = (int)(p.BytesDone * 100 / total);
-                    card.ProgressText = $"{FormatBytes(p.BytesDone)} / {FormatBytes(total)}";
-                }
-                else
-                {
-                    card.ProgressText = FormatBytes(p.BytesDone);
-                }
-
-                if (p.SpeedBps is > 0 and var speed)
-                {
-                    card.ProgressText += " · " + FormatSpeed(speed);
-                }
-
-                break;
-            }
-            case InstallStage.Verifying:
-                card.Percent = 100;
-                card.ProgressText = UiResources.T("vrStageVerifying");
-                break;
-            case InstallStage.Extracting:
-                card.ProgressText = UiResources.T("vrStageExtracting");
-                break;
-            case InstallStage.Finalizing:
-                card.ProgressText = UiResources.T("vrStageFinalizing");
-                break;
-        }
-    }
-
-    private void CancelDownload(ToolGroupCard group)
-    {
-        if (_downloadKey == group.Spec.Key)
-        {
-            _downloadCts?.Cancel();
-            group.ProgressText = UiResources.T("vrCancelling");
-        }
-    }
-
-    private void OpenDownloads()
-    {
-        try
-        {
-            Directory.CreateDirectory(_installer.DownloadDir);
-            Process.Start("explorer.exe", _installer.DownloadDir);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "打开下载目录失败");
-        }
-    }
-
     private async Task RemoveManagedAsync(ToolGroupCard group, VersionRow row)
     {
         if (row.IsEffective)
@@ -676,8 +442,6 @@ public partial class VersionsViewModel : ObservableObject
         _ => $"{bytes} B",
     };
 
-    private static string FormatSpeed(double bytesPerSec) => FormatBytes((long)bytesPerSec) + "/s";
-
     private static bool SafeFileExists(string path)
     {
         try
@@ -699,49 +463,19 @@ public sealed partial class ToolGroupCard : ObservableObject
 
     public ToolSpec Spec { get; }
     public ObservableCollection<VersionRow> Versions { get; } = [];
-    public ObservableCollection<ReleaseRow> Releases { get; } = [];
     public string Title => Spec.Name;
     public string HomeText { get; init; } = "";
     public bool HasHome => HomeText.Length > 0;
     public string? ManagerWarning { get; set; }
 
-    [ObservableProperty]
-    private bool _releasesLoading;
-
-    [ObservableProperty]
-    private string? _releasesError;
-
-    [ObservableProperty]
-    private bool _downloading;
-
-    [ObservableProperty]
-    private double _percent;
-
-    [ObservableProperty]
-    private string _progressText = "";
-
     /// <summary>切换目标作用域:false=用户级,true=系统级(管理员写入,全用户生效)。</summary>
     [ObservableProperty]
     private bool _systemScope;
 
-    /// <summary>下载源选项(本地化标签,[0]=官方);无可选源时为空,不显示下拉。</summary>
-    public IReadOnlyList<string> MirrorLabels { get; set; } = [];
-
-    /// <summary>当前下载源索引;变更即持久化并重载版本列表。</summary>
-    [ObservableProperty]
-    private int _mirrorIndex;
-
-    partial void OnMirrorIndexChanged(int value) => MirrorChanged?.Invoke(this, value);
-
-    public Action<ToolGroupCard, int>? MirrorChanged { get; set; }
-
     public Func<Task>? AddRequested { get; set; }
     public Func<VersionRow, Task>? SwitchRequested { get; set; }
-    public Func<Task>? LoadReleasesRequested { get; set; }
-    public Func<ToolGroupCard, ReleaseRow, Task>? DownloadRequested { get; set; }
-    public Action<ToolGroupCard>? CancelRequested { get; set; }
+    public Func<Task>? DownloadNewRequested { get; set; }
     public Func<ToolGroupCard, VersionRow, Task>? RemoveRequested { get; set; }
-    public Action? OpenDownloadsRequested { get; set; }
 
     [RelayCommand]
     private Task Add() => AddRequested?.Invoke() ?? Task.CompletedTask;
@@ -751,36 +485,13 @@ public sealed partial class ToolGroupCard : ObservableObject
         row is null ? Task.CompletedTask : SwitchRequested?.Invoke(row) ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task LoadReleases() => LoadReleasesRequested?.Invoke() ?? Task.CompletedTask;
-
-    [RelayCommand]
-    private Task Download(ReleaseRow? row) =>
-        row is null || DownloadRequested is null
-            ? Task.CompletedTask
-            : DownloadRequested.Invoke(this, row);
-
-    [RelayCommand]
-    private void Cancel() => CancelRequested?.Invoke(this);
+    private Task DownloadNew() => DownloadNewRequested?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
     private Task Remove(VersionRow? row) =>
         row is null || RemoveRequested is null
             ? Task.CompletedTask
             : RemoveRequested.Invoke(this, row);
-
-    [RelayCommand]
-    private void OpenDownloads() => OpenDownloadsRequested?.Invoke();
-}
-
-/// <summary>官方源上的一个可下载版本行。</summary>
-public sealed class ReleaseRow(RemoteRelease release, bool isInstalled)
-{
-    public RemoteRelease R { get; } = release;
-    public string Version => R.Version;
-    public bool IsInstalled { get; } = isInstalled;
-    public string InfoText => R.SizeBytes is > 0 and var size
-        ? $"{VersionsViewModel.FormatBytes(size)} · {R.SourceHost}"
-        : R.SourceHost;
 }
 
 /// <summary>组内一个已装版本行。</summary>

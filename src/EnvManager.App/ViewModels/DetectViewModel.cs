@@ -209,6 +209,7 @@ public partial class DetectViewModel : ObservableObject
     private async Task DownloadToolAsync(ToolCard? card)
     {
         var spec = ToolCatalog.Switchable
+            .Concat(ToolCatalog.Downloadable)
             .FirstOrDefault(s => s.Key == card?.Info.Key);
         if (spec is null)
         {
@@ -337,7 +338,7 @@ public sealed class ToolCard
 
     /// <summary>可管理工具未安装:提供"下载安装"跳转版本页。</summary>
     public bool CanDownload => Info.Status == ToolStatus.NotInstalled
-                               && Info.Key is "java" or "maven" or "node";
+                               && Info.Key is "java" or "maven" or "node" or "git" or "mysql" or "ffmpeg";
 }
 
 /// <summary>检测页 MySQL 服务卡片。</summary>

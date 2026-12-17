@@ -60,6 +60,33 @@ public static class ToolCatalog
             ScanPatterns = [@"nodejs", @"node\*"],
         },
     ];
+
+    /// <summary>仅支持"下载安装"、不参与版本切换列表的工具(环境检测页下载安装用)。</summary>
+    public static IReadOnlyList<ToolSpec> Downloadable { get; } =
+    [
+        new ToolSpec
+        {
+            Key = "git", Name = "Git", HomeVar = "GIT_HOME",
+            ExeName = "git.exe", ExeRelPath = @"cmd\git.exe",
+            VersionArg = "--version", VersionPattern = @"git version (\S+)",
+            ScanPatterns = [@"Git"],
+        },
+        new ToolSpec
+        {
+            Key = "mysql", Name = "MySQL", HomeVar = "MYSQL_HOME",
+            ExeName = "mysql.exe", ExeRelPath = @"bin\mysql.exe",
+            VersionArg = "--version",
+            VersionPattern = @"(?:.*Distrib(?:ute)?|.*?Ver)\s+(\d[\w.]*)",
+            ScanPatterns = [@"MySQL\MySQL Server *", @"mysql\*"],
+        },
+        new ToolSpec
+        {
+            Key = "ffmpeg", Name = "FFmpeg", HomeVar = "FFMPEG_HOME",
+            ExeName = "ffmpeg.exe", ExeRelPath = @"bin\ffmpeg.exe",
+            VersionArg = "-version", VersionPattern = @"ffmpeg version (\S+)",
+            ScanPatterns = [@"FFmpeg*", @"ffmpeg\ffmpeg-*", @"ffmpeg\*"],
+        },
+    ];
 }
 
 /// <summary>一个已安装的版本(根目录 + 读取到的版本号)。</summary>

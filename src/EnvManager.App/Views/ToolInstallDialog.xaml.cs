@@ -73,6 +73,20 @@ public partial class ToolInstallDialog : Window
         MirrorBox.SelectedIndex = VersionsViewModel.MirrorIndexOf(spec.Key);
         _mirrorInit = false;
 
+        if (spec.Key == "git")
+        {
+            // Git 走官方安装器静默安装,安装器自己写系统 PATH,无需应用再写 HOME/PATH
+            ScopeBox.Visibility = Visibility.Collapsed;
+        }
+
+        if (spec.Key == "mysql")
+        {
+            // 官方 CDN 无国内镜像,也没有可机读校验文件
+            MirrorLabel.Visibility = Visibility.Collapsed;
+            MirrorBox.Visibility = Visibility.Collapsed;
+            MysqlHintText.Visibility = Visibility.Visible;
+        }
+
         LoadingText.Text = UiResources.T("vrReleasesLoading");
         Loaded += (_, _) => _ = LoadReleasesAsync();
     }
@@ -119,7 +133,7 @@ public partial class ToolInstallDialog : Window
         }
     }
 
-    /// <summary>版本号 → 大系列:java/node 取主版本(25、8、22),maven 取主次(3.9)。</summary>
+    /// <summary>版本号 → 大系列:java/node 取主版本(25、8、22),maven/git/mysql 取主次(3.9、2.56、8.4)。</summary>
     private string SeriesOf(string version)
     {
         var i = 0;
@@ -128,8 +142,14 @@ public partial class ToolInstallDialog : Window
             i++;
         }
 
+        if (i == version.Length)
+        {
+            // 无数字前缀的版本(ffmpeg master-latest):整体作为一组
+            return version;
+        }
+
         var parts = version[i..].Split('.', '+', '-');
-        return _spec.Key == "maven" && parts.Length >= 2
+        return _spec.Key is "maven" or "git" or "mysql" && parts.Length >= 2
             ? parts[0] + "." + parts[1]
             : parts.Length > 0 ? parts[0] : version;
     }
@@ -262,8 +282,16 @@ public partial class ToolInstallDialog : Window
         ProgressText.Text = UiResources.T("vrStagePreparing");
         try
         {
+            // git/ffmpeg 选"国内镜像"= GitHub 加速代理(仅换传输地址,哈希仍按官方 digest 校验)
+            var release = item.R;
+            if (_spec.Key is "git" or "ffmpeg" && MirrorBox.SelectedIndex == 1
+                && release.Url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+            {
+                release = release with { Url = DownloadSources.GhProxyPrefix + release.Url };
+            }
+
             var progress = new Progress<InstallProgress>(ApplyProgress);
-            var entry = await _installer.InstallAsync(item.R, _spec, progress, cts.Token, saveDir);
+            var entry = await _installer.InstallAsync(release, _spec, progress, cts.Token, saveDir);
             if (!_aclApplied)
             {
                 _aclApplied = true;
@@ -277,16 +305,23 @@ public partial class ToolInstallDialog : Window
             Log.Information("页内安装完成:{Tool} {Version}:{Root}", _spec.Key, entry.Version, entry.Root);
             InstalledVersion = entry.Version;
 
-            // 装完自动写 HOME + 用户 PATH(最小变更事务,可在历史页撤销)
-            try
+            if (_spec.Key == "git")
             {
-                await ApplyEnvAsync(entry.Root);
-                ResultNote = string.Format(UiResources.T("diDone"), _spec.Name, entry.Version);
+                ResultNote = string.Format(UiResources.T("diGitDone"), _spec.Name, entry.Version);
             }
-            catch (Exception ex)
+            else
             {
-                Log.Error(ex, "页内安装后写入 PATH 失败:{Root}", entry.Root);
-                ResultNote = string.Format(UiResources.T("diPathWriteFailed"), EnvErrorText.For(ex));
+                // 装完自动写 HOME + PATH(默认系统级,可撤销事务)
+                try
+                {
+                    await ApplyEnvAsync(entry.Root);
+                    ResultNote = string.Format(UiResources.T("diDone"), _spec.Name, entry.Version);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "页内安装后写入 PATH 失败:{Root}", entry.Root);
+                    ResultNote = string.Format(UiResources.T("diPathWriteFailed"), EnvErrorText.For(ex));
+                }
             }
 
             DialogResult = true;
@@ -346,14 +381,17 @@ public partial class ToolInstallDialog : Window
             roots.Add(root);
         }
 
-        var pathEntry = snap.UserPath;
+        var toSystem = ScopeBox.IsChecked == true;
+        var pathEntry = toSystem ? snap.SystemPath : snap.UserPath;
+        var homeOld = toSystem ? snap.SystemVar(_spec.HomeVar) : snap.UserVar(_spec.HomeVar);
         var plan = SwitchPlanner.Plan(
             _spec, root, roots,
             PathParser.Split(pathEntry?.RawValue),
             pathEntry?.Kind ?? EnvVarKind.ExpandString,
             pathEntry?.RawValue,
-            snap.UserVar(_spec.HomeVar),
-            snap.Ctx.LookupVar, EnvVarScope.User);
+            homeOld,
+            snap.Ctx.LookupVar,
+            toSystem ? EnvVarScope.System : EnvVarScope.User);
         if (plan is null)
         {
             return;
@@ -362,7 +400,8 @@ public partial class ToolInstallDialog : Window
         _runner.Execute(
             string.Format(UiResources.T("diTxInstall"), _spec.Name, InstalledVersion ?? ""),
             plan.ToChanges());
-        Log.Information("已把 {Tool} 写入用户 HOME/PATH:{Root}", _spec.Key, root);
+        Log.Information("已把 {Tool} 写入 {Scope} HOME/PATH:{Root}",
+            _spec.Key, toSystem ? "系统级" : "用户级", root);
     }
 
     /// <summary>安装成功但环境变量写入可能失败时也返回 true,提示语见 ResultNote。</summary>
@@ -412,6 +451,7 @@ public partial class ToolInstallDialog : Window
         MirrorBox.IsEnabled = !value;
         SeriesBox.IsEnabled = !value;
         VersionList.IsEnabled = !value;
+        ScopeBox.IsEnabled = !value;
         CancelButton.Content = value ? UiResources.T("vrCancel") : UiResources.T("vbCancel");
     }
 

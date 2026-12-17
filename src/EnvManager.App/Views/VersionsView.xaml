@@ -85,26 +85,6 @@
             </Border>
         </DataTemplate>
 
-        <DataTemplate x:Key="ReleaseRowTemplate">
-            <Grid Margin="0,0,0,6">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Version}" FontSize="12" FontFamily="Consolas"
-                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding InfoText}" FontSize="11" Margin="10,1,0,0"
-                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border Style="{StaticResource BadgeStyle}" Visibility="{Binding IsInstalled, Converter={StaticResource Bool2Vis}}">
-                        <TextBlock Style="{StaticResource BadgeText}" Text="{DynamicResource vrInstalledBadge}"/>
-                    </Border>
-                    <Button Style="{StaticResource PillBtn}" Content="{DynamicResource vrDownload}" Margin="8,0,0,0"
-                            Command="{Binding DataContext.DownloadCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding}"
-                            Visibility="{Binding IsInstalled, Converter={StaticResource InvBool2Vis}}"/>
-                </StackPanel>
-            </Grid>
-        </DataTemplate>
-
         <DataTemplate x:Key="ToolGroupTemplate">
             <StackPanel Margin="0,0,0,18">
                 <Grid>
@@ -119,12 +99,8 @@
                                   Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,14,0"
                                   IsChecked="{Binding SystemScope}"
                                   ToolTip="{DynamicResource vrHintSystemScope}"/>
-                        <ComboBox ItemsSource="{Binding MirrorLabels}" SelectedIndex="{Binding MirrorIndex}"
-                                  FontSize="12" Height="26" MinWidth="92" Margin="0,0,8,0" VerticalAlignment="Center"
-                                  ToolTip="{DynamicResource vrMirrorHint}"
-                                  Visibility="{Binding MirrorLabels.Count, Converter={StaticResource Bool2Vis}}"/>
                         <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrDownloads}"
-                                Margin="0,0,8,0" Command="{Binding LoadReleasesCommand}"/>
+                                Margin="0,0,8,0" Command="{Binding DownloadNewCommand}"/>
                         <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrAdd}"
                                 Command="{Binding AddCommand}"/>
                     </StackPanel>
@@ -138,31 +114,6 @@
                               ItemTemplate="{StaticResource VersionRowTemplate}"/>
                 <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="{DynamicResource vrNoVersions}"
                            Visibility="{Binding Versions.Count, Converter={StaticResource InvBool2Vis}}"/>
-
-                <!-- 第 18 步:官方可下载版本与下载进度 -->
-                <TextBlock Text="{DynamicResource vrReleasesLoading}" FontSize="12" Margin="0,10,0,0"
-                           Foreground="{DynamicResource AccentBrush}"
-                           Visibility="{Binding ReleasesLoading, Converter={StaticResource Bool2Vis}}"/>
-                <TextBlock Text="{Binding ReleasesError}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"
-                           Foreground="{DynamicResource WarningBrush}"
-                           Visibility="{Binding ReleasesError, Converter={StaticResource NullEmpty2Vis}}"/>
-                <ItemsControl ItemsSource="{Binding Releases}" Margin="0,10,0,0"
-                              ItemTemplate="{StaticResource ReleaseRowTemplate}"/>
-                <StackPanel Margin="0,8,0,0" Visibility="{Binding Downloading, Converter={StaticResource Bool2Vis}}">
-                    <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Percent}"
-                                 Foreground="{DynamicResource AccentBrush}"
-                                 Background="{DynamicResource BorderBrush2}" BorderThickness="0"/>
-                    <Grid Margin="0,6,0,0">
-                        <TextBlock Text="{Binding ProgressText}" FontSize="11" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource MutedBrush}"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrOpenDownloads}"
-                                    Command="{Binding OpenDownloadsCommand}"/>
-                            <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrCancel}"
-                                    Margin="8,0,0,0" Command="{Binding CancelCommand}"/>
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>

@@ -31,20 +31,28 @@
             </Setter>
         </Style>
 
-        <!-- 文字按钮(新增) -->
-        <Style x:Key="PillButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+        <!-- 主按钮(新增变量):实色强调底 + 高对比文字,悬停/按下有层次 -->
+        <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFgBrush}"/>
             <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root" CornerRadius="12" Padding="12,5" BorderThickness="1"
-                                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                        <Border x:Name="Root" CornerRadius="8" Padding="14,6"
+                                Background="{DynamicResource AccentBrush}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter TargetName="Root" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.72"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.4"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -52,12 +60,13 @@
             </Setter>
         </Style>
 
-        <!-- 行内图标按钮(眼睛/复制) -->
+        <!-- 行内图标按钮(眼睛/复制/编辑) -->
         <Style x:Key="RowAction" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="Width" Value="26"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Margin" Value="2,0,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Template">
@@ -70,6 +79,31 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 行内删除按钮:悬停变红,危险语义一眼可辨 -->
+        <Style x:Key="RowActionDanger" TargetType="Button" BasedOn="{StaticResource RowAction}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="6" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.7"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -151,7 +185,7 @@
                 <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Margin="12,0,0,0"
                         Command="{Binding RefreshCommand}" ToolTip="{DynamicResource vbRefresh}"
                         Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-                <Button Grid.Column="3" Style="{StaticResource PillButton}" Content="{DynamicResource vbNew}"
+                <Button Grid.Column="3" Style="{StaticResource PrimaryBtn}" Content="{DynamicResource vbNew}"
                         Command="{Binding NewVariableCommand}" HorizontalAlignment="Right" Margin="0,0,46,0"/>
             </Grid>
 
@@ -278,7 +312,7 @@
                                         <Button Style="{StaticResource RowAction}" ToolTip="{DynamicResource vbEdit}"
                                                 Command="{Binding DataContext.EditVariableCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}" Content="&#xE70F;"/>
-                                        <Button Style="{StaticResource RowAction}" ToolTip="{DynamicResource vbDelete}"
+                                        <Button Style="{StaticResource RowActionDanger}" ToolTip="{DynamicResource vbDelete}"
                                                 Command="{Binding DataContext.DeleteVariableCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}" Content="&#xE74D;"/>
                                     </StackPanel>

@@ -103,6 +103,78 @@ public sealed class ReleaseService
 
                 return MavenFeed.ParseMetadata(xml, mavenMirrorBase);
             }
+            case "git":
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked.CancelAfter(MetaTimeout);
+                var json = await _http.GetStringAsync(GitFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                var pf = System.Environment.GetFolderPath(
+                    System.Environment.SpecialFolder.ProgramFiles);
+                var gitRoot = string.IsNullOrEmpty(pf) ? @"C:\Program Files\Git" : pf + @"\Git";
+                var list = GitFeed.Parse(json, gitRoot);
+                if (list.Count == 0)
+                {
+                    throw new HttpRequestException("Git 版本源暂不可达");
+                }
+
+                return list;
+            }
+            case "ffmpeg":
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked.CancelAfter(MetaTimeout);
+                var json = await _http.GetStringAsync(FfmpegFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                var list = FfmpegFeed.Parse(json);
+                if (list.Count == 0)
+                {
+                    throw new HttpRequestException("FFmpeg 版本源暂不可达");
+                }
+
+                return list;
+            }
+            case "mysql":
+            {
+                // CDN 只保留每系列当前版本,HEAD 探测候选矩阵拿真实存在列表(并行,单个失败忽略)
+                var tasks = MySqlFeed.Candidates().Select(async v =>
+                {
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        using var req = new HttpRequestMessage(HttpMethod.Head, MySqlFeed.UrlFor(v));
+                        using var resp = await _http.SendAsync(req, linked.Token).ConfigureAwait(false);
+                        return resp.IsSuccessStatusCode
+                            ? MySqlFeed.Build(v, resp.Content.Headers.ContentLength)
+                            : null;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        return null;
+                    }
+                });
+                RemoteRelease?[] results;
+                try
+                {
+                    results = await Task.WhenAll(tasks);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                var found = results.Where(r => r is not null).Select(r => r!).ToList();
+                if (found.Count == 0)
+                {
+                    throw new HttpRequestException("MySQL 版本源暂不可达");
+                }
+
+                found.Sort((a, b) => CompareSemverDesc(a.Version, b.Version));
+                return found;
+            }
             default:
                 return [];
         }

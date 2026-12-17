@@ -94,7 +94,7 @@ public sealed class ToolInstaller
                     : NodeFeed.ParseShasums(text, release.ChecksumFileName ?? release.FileName);
             }
 
-            if (expected is null)
+            if (expected is null && !release.Unverified)
             {
                 throw new ChecksumMissingException(release.FileName);
             }
@@ -103,25 +103,33 @@ public sealed class ToolInstaller
         // 2. 磁盘空间(压缩包 + 解压 + 余量)
         CheckDisk(release.SizeBytes);
 
-        // 3. 下载(已存在且哈希正确则跳过)
+        // 3. 下载(已存在且哈希正确则跳过;Unverified 源存在同名文件直接复用)
         var verified = false;
         if (File.Exists(zipPath))
         {
-            progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
-            if (await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
+            if (expected is null)
             {
                 verified = true;
             }
             else
             {
-                TryDelete(zipPath);
+                progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
+                if (await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
+                {
+                    verified = true;
+                }
+                else
+                {
+                    TryDelete(zipPath);
+                }
             }
         }
 
         if (!verified)
         {
             await DownloadAsync(release.Url, zipPath, release.SizeBytes, progress, ct).ConfigureAwait(false);
-            if (!await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
+            if (expected is not null
+                && !await HashEqualsAsync(zipPath, expected, algo, ct).ConfigureAwait(false))
             {
                 var actual = algo == "sha512"
                     ? await HashUtil.Sha512FileAsync(zipPath, CancellationToken.None).ConfigureAwait(false)
@@ -129,6 +137,12 @@ public sealed class ToolInstaller
                 TryDelete(zipPath);
                 throw new HashMismatchException(expected, actual);
             }
+        }
+
+        // 官方安装器 exe(Git):校验通过后静默执行,不做解压
+        if (release.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return InstallViaSilentExe(release, spec, zipPath, expected, progress, ct);
         }
 
         // 4. 解压到临时目录(全程 ZIP Slip 防护)
@@ -181,6 +195,77 @@ public sealed class ToolInstaller
         manifest.Add(entry);
         manifest.Save(ManifestPath);
 
+        progress.Report(new InstallProgress(InstallStage.Done, 0, null, null));
+        return entry;
+    }
+
+    /// <summary>
+    /// 官方安装器静默安装(Git for Windows):Inno Setup /VERYSILENT,
+    /// 安装目录与 PATH 由安装器负责;应用只做校验、执行与结果验证,并记录清单。
+    /// </summary>
+    private ManagedToolEntry InstallViaSilentExe(
+        RemoteRelease release, ToolSpec spec, string exePath, string? expectedSha,
+        IProgress<InstallProgress> progress, CancellationToken ct)
+    {
+        if (release.SilentInstallRoot is null)
+        {
+            throw new InstallException("缺少静默安装目录信息");
+        }
+
+        progress.Report(new InstallProgress(InstallStage.Finalizing, 0, null, null));
+        var psi = new ProcessStartInfo(exePath, "/VERYSILENT /NORESTART /SP- /NOCANCEL")
+        {
+            UseShellExecute = false,
+        };
+        using var p = Process.Start(psi) ?? throw new InstallException("无法启动安装程序");
+        using var reg = ct.Register(() =>
+        {
+            try
+            {
+                p.Kill(entireProcessTree: true);
+            }
+            catch (Exception)
+            {
+                // 已退出的竞态
+            }
+        });
+        if (!p.WaitForExit(15 * 60 * 1000))
+        {
+            try
+            {
+                p.Kill(entireProcessTree: true);
+            }
+            catch (Exception)
+            {
+                // 已退出的竞态
+            }
+
+            throw new InstallException("安装程序超时(15 分钟)");
+        }
+
+        ct.ThrowIfCancellationRequested();
+        if (p.ExitCode != 0)
+        {
+            throw new InstallException($"安装程序退出码 {p.ExitCode}");
+        }
+
+        if (!File.Exists(spec.ExePath(release.SilentInstallRoot)))
+        {
+            throw new InstallException($"安装后未找到 {spec.ExeRelPath}");
+        }
+
+        var entry = new ManagedToolEntry
+        {
+            ToolKey = release.ToolKey,
+            Version = release.Version,
+            Root = release.SilentInstallRoot,
+            Url = release.Url,
+            Sha256Hex = expectedSha,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
+        };
+        var manifest = ManagedToolManifest.Load(ManifestPath);
+        manifest.Add(entry);
+        manifest.Save(ManifestPath);
         progress.Report(new InstallProgress(InstallStage.Done, 0, null, null));
         return entry;
     }

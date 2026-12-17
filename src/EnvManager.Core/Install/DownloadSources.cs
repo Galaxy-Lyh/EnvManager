@@ -20,8 +20,8 @@ public static class DownloadSources
     /// <summary>GitHub Release 加速代理前缀(Temurin 无官方国内镜像,代理仅换传输地址,哈希仍按官方校验)。</summary>
     public const string GhProxyPrefix = "https://gh-proxy.com/";
 
-    private static readonly Regex AdoptiumGithub = new(
-        @"^https://github\.com/adoptium/temurin\d+-binaries/releases/download/.+$",
+    private static readonly Regex GithubRelease = new(
+        @"^https://github\.com/[^/]+/[^/]+/releases/download/.+$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>主源 URL → 去重后的候选下载 URL 列表(主源在最前)。</summary>
@@ -42,13 +42,14 @@ public static class DownloadSources
             return list;
         }
 
-        // Temurin GitHub 发行 ↔ gh-proxy 加速代理(双向互为回退)
-        if (AdoptiumGithub.IsMatch(primaryUrl))
+        // GitHub Release 资产(Temurin/Git for Windows/FFmpeg-Builds)↔ gh-proxy 加速代理
+        // (双向互为回退;校验哈希仍来自官方元数据,代理只换传输地址)
+        if (GithubRelease.IsMatch(primaryUrl))
         {
             Add(GhProxyPrefix + primaryUrl);
         }
         else if (primaryUrl.StartsWith(GhProxyPrefix, StringComparison.OrdinalIgnoreCase)
-                 && AdoptiumGithub.IsMatch(primaryUrl[GhProxyPrefix.Length..]))
+                 && GithubRelease.IsMatch(primaryUrl[GhProxyPrefix.Length..]))
         {
             Add(primaryUrl[GhProxyPrefix.Length..]);
         }

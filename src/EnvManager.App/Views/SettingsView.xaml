@@ -64,8 +64,6 @@
                     <StackPanel Grid.Column="0" Margin="0,0,16,0">
                         <TextBlock Text="{DynamicResource stUpdateTitle}" FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{DynamicResource stUpdateRepoHint}" FontSize="11"
-                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
                         <CheckBox Content="{DynamicResource stUpdateCheckStart}" FontSize="12"
                                   Foreground="{DynamicResource Text2Brush}" Margin="0,8,0,0"
                                   IsChecked="{Binding CheckUpdateOnStart}"/>
@@ -76,7 +74,7 @@
                                    Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasUpdateInfo, Converter={StaticResource Bool2Vis}}"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <Button Content="{DynamicResource stUpdateCheckBtn}" Padding="12,5"
                                 HorizontalAlignment="Right" Command="{Binding CheckUpdateCommand}"
                                 IsEnabled="{Binding CanCheckUpdate}"/>

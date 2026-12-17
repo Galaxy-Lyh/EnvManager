@@ -243,3 +243,187 @@ public static class MavenFeed
         return string.CompareOrdinal(a, b);
     }
 }
+
+/// <summary>GitHub Releases API 公共解析辅助(资产自带 digest=sha256)。</summary>
+internal static class GitHubAssetUtil
+{
+    /// <summary>"sha256:hex…" → "hex…";其它算法或缺失返回 null。</summary>
+    public static string? DigestSha256(JsonElement asset)
+    {
+        var d = AdoptiumFeed.GetString(asset, "digest");
+        return d is not null && d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+            ? d["sha256:".Length..].ToLowerInvariant()
+            : null;
+    }
+}
+
+/// <summary>Git for Windows:官方安装器 exe(静默安装),GitHub API 资产 digest 提供 SHA256。</summary>
+public static class GitFeed
+{
+    public const string ReleasesUrl =
+        "https://api.github.com/repos/git-for-windows/git/releases?per_page=30";
+
+    private static readonly System.Text.RegularExpressions.Regex AssetRx = new(
+        @"^Git-(\d+\.\d+\.\d+(?:\.\d+)?)-64-bit\.exe$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public static List<RemoteRelease> Parse(string json, string gitInstallRoot)
+    {
+        var list = new List<RemoteRelease>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return list;
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rel in doc.RootElement.EnumerateArray())
+        {
+            if (rel.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True
+                || rel.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True)
+            {
+                continue;
+            }
+
+            if (!rel.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var asset in assets.EnumerateArray())
+            {
+                var name = AdoptiumFeed.GetString(asset, "name");
+                var m = name is null ? System.Text.RegularExpressions.Match.Empty : AssetRx.Match(name);
+                if (!m.Success || !seen.Add(m.Groups[1].Value))
+                {
+                    continue;
+                }
+
+                var url = AdoptiumFeed.GetString(asset, "browser_download_url");
+                if (url is null)
+                {
+                    continue;
+                }
+
+                long? size = asset.TryGetProperty("size", out var s) && s.TryGetInt64(out var sv) ? sv : null;
+                list.Add(new RemoteRelease
+                {
+                    ToolKey = "git",
+                    Version = m.Groups[1].Value,
+                    Url = url,
+                    FileName = name!,
+                    SizeBytes = size,
+                    Sha256Hex = GitHubAssetUtil.DigestSha256(asset),
+                    SilentInstallRoot = gitInstallRoot,
+                });
+            }
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(15).ToList();
+    }
+}
+
+/// <summary>FFmpeg(BtbN/FFmpeg-Builds):滚动 latest 发行,win64 GPL zip,digest 提供 SHA256。</summary>
+public static class FfmpegFeed
+{
+    public const string ReleasesUrl =
+        "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=5";
+
+    private const string AssetName = "ffmpeg-master-latest-win64-gpl.zip";
+
+    public static List<RemoteRelease> Parse(string json)
+    {
+        var list = new List<RemoteRelease>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return list;
+        }
+
+        foreach (var rel in doc.RootElement.EnumerateArray())
+        {
+            if (!rel.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var asset in assets.EnumerateArray())
+            {
+                if (!string.Equals(AdoptiumFeed.GetString(asset, "name"), AssetName,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var url = AdoptiumFeed.GetString(asset, "browser_download_url");
+                if (url is null)
+                {
+                    continue;
+                }
+
+                long? size = asset.TryGetProperty("size", out var s) && s.TryGetInt64(out var sv) ? sv : null;
+                list.Add(new RemoteRelease
+                {
+                    ToolKey = "ffmpeg",
+                    Version = "master-latest",
+                    Url = url,
+                    FileName = AssetName,
+                    SizeBytes = size,
+                    Sha256Hex = GitHubAssetUtil.DigestSha256(asset),
+                });
+                return list;
+            }
+        }
+
+        return list;
+    }
+}
+
+/// <summary>
+/// MySQL Community Server:官方 ZIP(解压即用)。dev.mysql.com 页面无稳定 API 且对数据中心
+/// IP 有反爬,改用 CDN 候选矩阵 HEAD 探测;官方无可机读校验文件 → Unverified 跳过哈希。
+/// </summary>
+public static class MySqlFeed
+{
+    public const string CdnBase = "https://cdn.mysql.com/Downloads/MySQL-";
+
+    /// <summary>候选版本矩阵(8.0 线只保留最新补丁;8.4 LTS 逐补丁;9.x 创新版每系列一个)。</summary>
+    public static List<string> Candidates()
+    {
+        var list = new List<string>();
+        for (var p = 42; p <= 49; p++)
+        {
+            list.Add($"8.0.{p}");
+        }
+
+        for (var p = 0; p <= 9; p++)
+        {
+            list.Add($"8.4.{p}");
+        }
+
+        for (var m = 0; m <= 9; m++)
+        {
+            list.Add($"9.{m}.0");
+        }
+
+        return list;
+    }
+
+    public static string UrlFor(string version)
+    {
+        var parts = version.Split('.');
+        var series = parts.Length >= 2 ? parts[0] + "." + parts[1] : parts[0];
+        return $"{CdnBase}{series}/mysql-{version}-winx64.zip";
+    }
+
+    public static RemoteRelease Build(string version, long? size) => new()
+    {
+        ToolKey = "mysql",
+        Version = version,
+        Url = UrlFor(version),
+        FileName = $"mysql-{version}-winx64.zip",
+        SizeBytes = size,
+        Unverified = true,
+    };
+}
