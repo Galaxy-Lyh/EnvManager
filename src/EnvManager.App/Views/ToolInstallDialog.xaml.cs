@@ -32,9 +32,11 @@ public partial class ToolInstallDialog : Window
     private readonly ReleaseService _releases = new(Http);
     private readonly ToolInstaller _installer;
     private readonly ObservableCollection<ReleaseItem> _items = [];
+    private readonly List<ReleaseItem> _all = [];
     private CancellationTokenSource? _cts;
     private bool _busy;
     private bool _mirrorInit;
+    private bool _seriesInit;
 
     /// <summary>安装成功后的提示语(含 PATH 写入失败的场景),供检测页展示。</summary>
     public string? ResultNote { get; private set; }
@@ -54,8 +56,9 @@ public partial class ToolInstallDialog : Window
             System.Environment.SpecialFolder.CommonApplicationData);
         _installer = new ToolInstaller(
             Http,
-            Path.Combine(commonData, "EnvManager", "Tools"),
-            VersionsViewModel.DefaultDownloadFolder(commonData));
+            ManagedPaths.ToolsRoot,
+            VersionsViewModel.DefaultDownloadFolder(commonData),
+            ManagedPaths.LegacyToolsRoot);
 
         Title = string.Format(UiResources.T("diTitle"), spec.Name);
         TitleText.Text = Title;
@@ -83,6 +86,7 @@ public partial class ToolInstallDialog : Window
 
     private async Task LoadReleasesAsync()
     {
+        _all.Clear();
         _items.Clear();
         LoadingText.Visibility = Visibility.Visible;
         LoadingText.Text = UiResources.T("vrReleasesLoading");
@@ -94,17 +98,18 @@ public partial class ToolInstallDialog : Window
                 CancellationToken.None, s.JavaCnMirror);
             foreach (var r in list)
             {
-                _items.Add(new ReleaseItem(r));
+                _all.Add(new ReleaseItem(r, SeriesOf(r.Version)));
             }
 
-            if (list.Count == 0)
+            if (_all.Count == 0)
             {
+                SeriesBox.ItemsSource = null;
                 LoadingText.Text = UiResources.T("vrReleasesEmpty");
             }
             else
             {
                 LoadingText.Visibility = Visibility.Collapsed;
-                VersionList.SelectedIndex = 0;
+                RebuildSeries();
             }
         }
         catch (Exception ex)
@@ -112,6 +117,72 @@ public partial class ToolInstallDialog : Window
             LoadingText.Text = $"{UiResources.T("vrReleasesFailed")}: {ex.Message}";
             Log.Warning(ex, "对话框获取 {Tool} 版本列表失败", _spec.Key);
         }
+    }
+
+    /// <summary>版本号 → 大系列:java/node 取主版本(25、8、22),maven 取主次(3.9)。</summary>
+    private string SeriesOf(string version)
+    {
+        var i = 0;
+        while (i < version.Length && !char.IsDigit(version[i]))
+        {
+            i++;
+        }
+
+        var parts = version[i..].Split('.', '+', '-');
+        return _spec.Key == "maven" && parts.Length >= 2
+            ? parts[0] + "." + parts[1]
+            : parts.Length > 0 ? parts[0] : version;
+    }
+
+    private string SeriesLabel(string series) =>
+        _spec.Key == "java" ? $"Java {series}"
+        : _spec.Key == "node" ? $"Node {series}"
+        : series;
+
+    /// <summary>重建大版本下拉(降序),保留当前选中系列,然后按系列过滤列表。</summary>
+    private void RebuildSeries()
+    {
+        var prev = (SeriesBox.SelectedItem as SeriesItem)?.Key;
+        var series = _all.Select(x => x.Series)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(x => x, Comparer<string>.Create(ReleaseService.CompareSemverDesc))
+            .Select(x => new SeriesItem(x, SeriesLabel(x)))
+            .ToList();
+        _seriesInit = true;
+        SeriesBox.ItemsSource = series;
+        SeriesBox.SelectedItem = series.FirstOrDefault(s => s.Key == prev) ?? series.FirstOrDefault();
+        _seriesInit = false;
+        ApplySeriesFilter();
+    }
+
+    private void OnSeriesChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_seriesInit)
+        {
+            return;
+        }
+
+        ApplySeriesFilter();
+    }
+
+    private void ApplySeriesFilter()
+    {
+        var sel = (SeriesBox.SelectedItem as SeriesItem)?.Key;
+        _items.Clear();
+        foreach (var it in _all.Where(x => x.Series == sel))
+        {
+            _items.Add(it);
+        }
+
+        if (_items.Count > 0)
+        {
+            VersionList.SelectedIndex = 0;
+        }
+    }
+
+    private sealed record SeriesItem(string Key, string Label)
+    {
+        public override string ToString() => Label;
     }
 
     private void OnMirrorChanged(object sender, SelectionChangedEventArgs e)
@@ -339,6 +410,7 @@ public partial class ToolInstallDialog : Window
         _busy = value;
         InstallButton.IsEnabled = !value;
         MirrorBox.IsEnabled = !value;
+        SeriesBox.IsEnabled = !value;
         VersionList.IsEnabled = !value;
         CancelButton.Content = value ? UiResources.T("vrCancel") : UiResources.T("vbCancel");
     }
@@ -364,9 +436,14 @@ public partial class ToolInstallDialog : Window
     /// <summary>对话框版本行。</summary>
     private sealed class ReleaseItem
     {
-        public ReleaseItem(RemoteRelease release) => R = release;
+        public ReleaseItem(RemoteRelease release, string series)
+        {
+            R = release;
+            Series = series;
+        }
 
         public RemoteRelease R { get; }
+        public string Series { get; }
         public string Version => R.Version;
         public string VersionText => R.Version;
         public string InfoText => R.SizeBytes is > 0 and var size

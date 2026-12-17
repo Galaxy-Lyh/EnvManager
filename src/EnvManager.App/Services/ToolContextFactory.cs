@@ -75,13 +75,13 @@ public static class ToolContextFactory
             }
         }
 
-        // 应用内下载安装的受管工具目录
-        var toolsRoot = Path.Combine(
-            System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData),
-            "EnvManager", "Tools");
-        if (!roots.Contains(toolsRoot, StringComparer.OrdinalIgnoreCase))
+        // 应用内下载安装的受管工具目录(新装落 Program Files,旧 ProgramData 根兼容扫描)
+        foreach (var toolsRoot in new[] { ManagedPaths.ToolsRoot, ManagedPaths.LegacyToolsRoot })
         {
-            roots.Add(toolsRoot);
+            if (!roots.Contains(toolsRoot, StringComparer.OrdinalIgnoreCase))
+            {
+                roots.Add(toolsRoot);
+            }
         }
 
         var ctx = new ToolDetectionContext

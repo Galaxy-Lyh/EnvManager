@@ -53,14 +53,16 @@ public sealed class ReleaseService
                     throw;
                 }
 
-                var all = results.SelectMany(r => r).ToList();
+                // 每条 LTS 线各保留前 6 个(API 已按新→旧排序),再全局排序;
+                // 不能先合并再截断,否则 8/11 等老 LTS 线会被 25/21/17 挤掉
+                var all = results.SelectMany(r => r.Take(6)).ToList();
                 if (all.Count == 0)
                 {
                     throw new HttpRequestException("Adoptium 版本源暂不可达");
                 }
 
                 all.Sort((a, b) => CompareSemverDesc(a.Version, b.Version));
-                return all.Take(30).ToList();
+                return all;
             }
             case "node":
             {

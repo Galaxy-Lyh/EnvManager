@@ -29,7 +29,7 @@ public sealed class ManagedToolEntry
     public DateTimeOffset InstalledAtUtc { get; set; }
 }
 
-/// <summary>%ProgramData%\EnvManager\Tools\manifest.json:记录应用内下载安装的版本。</summary>
+/// <summary>受管工具目录下的 manifest.json:记录应用内下载安装的版本。</summary>
 public sealed class ManagedToolManifest
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };

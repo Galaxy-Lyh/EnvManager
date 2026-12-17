@@ -60,8 +60,9 @@ public partial class VersionsViewModel : ObservableObject
             : Path.Combine(dl!, "tools");
         _installer = new ToolInstaller(
             Http,
-            Path.Combine(commonData, "EnvManager", "Tools"),
-            downloads);
+            ManagedPaths.ToolsRoot,
+            downloads,
+            ManagedPaths.LegacyToolsRoot);
         UiResources.LanguageChanged += RebuildCards;
         _ = ScanAsync();
     }

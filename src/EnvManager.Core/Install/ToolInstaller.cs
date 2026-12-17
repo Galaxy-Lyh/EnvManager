@@ -24,7 +24,7 @@ public sealed record InstallProgress(InstallStage Stage, long BytesDone, long? B
 
 /// <summary>
 /// 应用内下载与安装:下载(.part 临时文件)→ SHA256/512 校验 → 安全解压(ZIP Slip 检查)
-/// → 单根目录确认 → 原子移动到 ProgramData 受管目录 → 写清单。全程不执行任何安装包脚本。
+/// → 单根目录确认 → 原子移动到受管工具目录(Program Files) → 写清单。全程不执行任何安装包脚本。
 /// </summary>
 public sealed class ToolInstaller
 {
@@ -36,12 +36,14 @@ public sealed class ToolInstaller
     private const long MinBytesPerSec = 20 * 1024;
 
     private readonly HttpClient _http;
+    private readonly string? _legacyToolsRoot;
 
-    public ToolInstaller(HttpClient http, string toolsRoot, string downloadDir)
+    public ToolInstaller(HttpClient http, string toolsRoot, string downloadDir, string? legacyToolsRoot = null)
     {
         _http = http;
         ToolsRoot = toolsRoot;
         DownloadDir = downloadDir;
+        _legacyToolsRoot = legacyToolsRoot;
         ManifestPath = Path.Combine(toolsRoot, "manifest.json");
     }
 
@@ -49,8 +51,13 @@ public sealed class ToolInstaller
     public string DownloadDir { get; }
     public string ManifestPath { get; }
 
-    public bool IsManagedRoot(string root) => ZipSafety.IsWithin(
-        Path.GetFullPath(ToolsRoot), Path.GetFullPath(root));
+    public bool IsManagedRoot(string root)
+    {
+        var full = Path.GetFullPath(root);
+        return ZipSafety.IsWithin(Path.GetFullPath(ToolsRoot), full)
+               || (_legacyToolsRoot is not null
+                   && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full));
+    }
 
     public async Task<ManagedToolEntry> InstallAsync(
         RemoteRelease release,
@@ -178,7 +185,7 @@ public sealed class ToolInstaller
         return entry;
     }
 
-    /// <summary>移除受管版本(仅限 Tools 目录之内),同步更新清单。</summary>
+    /// <summary>移除受管版本(仅限受管目录之内,含旧 ProgramData 根),同步更新对应清单。</summary>
     public void RemoveManaged(string root)
     {
         var full = Path.GetFullPath(root);
@@ -192,10 +199,14 @@ public sealed class ToolInstaller
             Directory.Delete(full, recursive: true);
         }
 
-        var manifest = ManagedToolManifest.Load(ManifestPath);
+        var manifestPath = _legacyToolsRoot is not null
+                           && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full)
+            ? Path.Combine(_legacyToolsRoot, "manifest.json")
+            : ManifestPath;
+        var manifest = ManagedToolManifest.Load(manifestPath);
         if (manifest.Remove(full))
         {
-            manifest.Save(ManifestPath);
+            manifest.Save(manifestPath);
         }
     }
 
