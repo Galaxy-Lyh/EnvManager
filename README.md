@@ -2,7 +2,7 @@
 
 Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node 多版本切换、.NET/VC++/DirectX 运行库、MySQL 服务**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.3-blue)
+![version](https://img.shields.io/badge/version-1.0.4-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -26,8 +26,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.3.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.3.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.0.4.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.0.4.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -45,7 +45,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 启动后自动扫描 Java / Maven / Node.js / MySQL 等常用工具(按 HOME → PATH → 常见安装目录的顺序定位):
 
 - **已安装但不在 PATH** → 「修复 PATH」按钮,把工具目录加入用户 PATH(走事务,可撤销)
-- **未安装** → 「下载安装」按钮,弹出对话框:先选大版本系列(如 Java 25 / 21 / 17 / 11 / 8,Node 22 / 20…,Maven 3.9 / 3.8…),再选该系列内的具体版本与下载源(官方 / 国内镜像)→ 自动下载、校验、解压安装到 `C:\Program Files\EnvManager\Tools`,完成后自动设置 `JAVA_HOME` / `MAVEN_HOME` / 等 HOME 变量并加入用户 PATH。下载目录首次弹出系统经典目录树选择(可新建文件夹),之后自动记住;安装包保留不删除
+- **未安装** → 「下载安装」按钮,弹出独立对话框:先选大版本系列(如 Java 25 / 21 / 17 / 11 / 8,Node 22 / 20…,Maven 3.9 / 3.8…,Git 2.5x,MySQL 8.4 / 9.x…),再选该系列内的具体版本与下载源(官方 / 国内镜像)→ 自动下载、校验、安装:ZIP 工具解压到 `C:\Program Files\EnvManager\Tools`,完成后默认写入**系统级** HOME 变量与 PATH(可改为用户级,走事务可撤销);Git 用官方安装器静默安装;MySQL 官方 ZIP 解压即用(附服务初始化提示)。下载目录首次弹出系统经典目录树选择(可新建文件夹),之后自动记住;安装包保留不删除
 - 下方同时列出 MySQL 相关 Windows 服务,可直接启动 / 停止 / 重启
 
 ![环境检测](docs/images/02-detect.png)
@@ -73,7 +73,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 - 扫描所有已安装版本,标出「使用中」与 HOME 指向
 - 「切换到此版本」= HOME + PATH 最小变更事务,可选用户级 / 系统级,自动清理旧版本目录残留
-- 「下载新版本」用于安装额外版本(下载源可选国内镜像);日常安装推荐直接在环境检测页完成
+- 「下载新版本」弹出与环境检测页相同的独立安装对话框(选大版本 → 小版本 → 下载源,默认写入系统级),不再内嵌一长串版本列表
 - 手动添加任意安装目录;本工具安装的受管版本可在此移除
 
 ![版本管理](docs/images/05-versions.png)
@@ -118,7 +118,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.3 installer/envmanager.iss
+iscc /DMyAppVersion=1.0.4 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -129,6 +129,15 @@ iscc /DMyAppVersion=1.0.3 installer/envmanager.iss
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
 
 ## 更新日志
+
+### v1.0.4
+
+- 🐞 修复环境检测页 Maven 永远显示「命令失败」的问题:批处理入口(mvn.cmd 等)调用 cmd.exe 时引号被转义破坏,命令名解析成了带引号的整段路径;现在 Maven / VS Code 等 `.cmd` 工具版本检测全部正常
+- 🐞 Maven 检测失败时给出可读原因(JAVA_HOME 未配置/无效),不再甩出批处理报错原文;版本命令现在携带注册表生效环境变量,刚配置完的 JAVA_HOME 无需重启本工具即可生效
+- ✨ 环境检测页 Git / MySQL / FFmpeg 支持「下载安装」:Git 走官方安装器静默安装(SHA256 校验),FFmpeg 走 BtbN 官方 ZIP,MySQL 走官方 CDN ZIP(附服务初始化指引)
+- ✨ 下载安装对话框新增「写入系统级(所有用户)」开关,默认勾选;版本管理页「下载新版本」改为弹出同款独立对话框,去掉内联版本长列表
+- 🎨 设置页自动更新卡片精简说明文字,「检查更新」按钮垂直居中
+- 🎨 变量管理页 UI 优化:「添加变量」改实色主按钮,行内图标按钮统一悬停/按下反馈,删除按钮悬停变红
 
 ### v1.0.3
 
