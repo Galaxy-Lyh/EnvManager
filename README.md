@@ -2,7 +2,7 @@
 
 Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node 多版本切换、.NET/VC++/DirectX 运行库、MySQL 服务**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.0-blue)
+![version](https://img.shields.io/badge/version-1.0.3-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -26,8 +26,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.0.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.0.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.0.3.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.0.3.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -45,7 +45,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 启动后自动扫描 Java / Maven / Node.js / MySQL 等常用工具(按 HOME → PATH → 常见安装目录的顺序定位):
 
 - **已安装但不在 PATH** → 「修复 PATH」按钮,把工具目录加入用户 PATH(走事务,可撤销)
-- **未安装** → 「下载安装」按钮,弹出对话框:选版本、选下载源(官方 / 国内镜像)→ 自动下载、校验、解压安装,完成后自动设置 `JAVA_HOME` / `MAVEN_HOME` / 等 HOME 变量并加入用户 PATH。下载目录首次询问一次,之后自动记住;安装包保留不删除
+- **未安装** → 「下载安装」按钮,弹出对话框:先选大版本系列(如 Java 25 / 21 / 17 / 11 / 8,Node 22 / 20…,Maven 3.9 / 3.8…),再选该系列内的具体版本与下载源(官方 / 国内镜像)→ 自动下载、校验、解压安装到 `C:\Program Files\EnvManager\Tools`,完成后自动设置 `JAVA_HOME` / `MAVEN_HOME` / 等 HOME 变量并加入用户 PATH。下载目录首次弹出系统经典目录树选择(可新建文件夹),之后自动记住;安装包保留不删除
 - 下方同时列出 MySQL 相关 Windows 服务,可直接启动 / 停止 / 重启
 
 ![环境检测](docs/images/02-detect.png)
@@ -96,7 +96,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 ### 设置
 
-主题、语言、下载目录、下载镜像、日志级别、自动更新(GitHub 仓库 + 更新通道 + 启动检查开关)。
+主题、语言、下载安装目录(展示 + 修改位置)、自动更新(启动检查 / 手动检查 / 下载更新包)、诊断(打开日志 / 导出诊断包)、配置导入导出、环境快照。
 
 ![设置](docs/images/08-settings.png)
 
@@ -118,7 +118,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.0 installer/envmanager.iss
+iscc /DMyAppVersion=1.0.3 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -127,6 +127,27 @@ iscc /DMyAppVersion=1.0.0 installer/envmanager.iss
 2. 打包并生成 `SHA256SUMS.txt`
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
+
+## 更新日志
+
+### v1.0.3
+
+- 🐞 修复深色主题下「下载安装」对话框版本列表变白屏、下拉框白底白字看不清的问题(列表 / 下拉 / 滚动条 / 输入框全部主题化,明暗主题一致)
+- 🐞 修复点击下载安装后直接提示「取消下载」、设置页「修改位置」弹异常框的问题(文件夹选择框 P/Invoke 编组崩溃)
+- ✨ 文件夹选择改为系统经典目录树:可逐级展开子目录、直接输入路径、新建文件夹(此前只能选盘符)
+- ✨ 受管工具安装位置从 `%ProgramData%\EnvManager\Tools` 迁移到 `C:\Program Files\EnvManager\Tools`;旧目录已安装的工具仍可扫描、切换与卸载,重新安装一次即迁移到新位置
+- ✨ 下载对话框新增「大版本 → 小版本」两级选择(Java 8/11/17/21/25、Node、Maven 系列分组)
+- 🐞 Java 版本列表补回 8 / 11 等老 LTS(此前合并截断导致只剩最新几条)
+- 🎨 设置页布局整理:下载目录 / 自动更新卡片按钮对齐,卡片补标题说明
+
+### v1.0.2
+
+- 🐞 修复下载完成后哈希校验阻塞 UI 线程导致永久卡死的问题
+- ✨ 设置页精简改版;新增主题化文件夹选择对话框
+
+### v1.0.1
+
+- 🐞 修复安装完成页启动报错误代码 740;下载/安装模块全面加固(超时、低速熔断、换源回退)
 
 ## License
 
