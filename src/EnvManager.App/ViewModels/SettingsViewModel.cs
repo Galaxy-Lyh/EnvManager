@@ -238,6 +238,7 @@ public partial class SettingsViewModel : ObservableObject
 
         UpdateBusy = true;
         UpdateStatus = UiResources.T("stUpdateDownloading");
+        var utask = DownloadHub.Track($"EnvManager {release.Tag}", asset.Name, "");
         try
         {
             var settings = SettingsStore.Load();
@@ -245,14 +246,19 @@ public partial class SettingsViewModel : ObservableObject
                 ? Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData),
                     "EnvManager", "downloads", "update")
                 : Path.Combine(settings.DownloadDirectory!, "update");
+            utask.SaveDir = dir;
             var progress = new Progress<(long Done, long? Total, double? Speed)>(p =>
-                UpdateStatus = $"{UiResources.T("stUpdateDownloading")} {VersionsViewModel.FormatBytes(p.Done)}");
+            {
+                UpdateStatus = $"{UiResources.T("stUpdateDownloading")} {VersionsViewModel.FormatBytes(p.Done)}";
+                DownloadHub.Progress(utask, p.Done, p.Total, p.Speed);
+            });
             var path = await _updates.DownloadAssetAsync(asset, dir, progress, CancellationToken.None);
 
             // 校验 SHA256(15.3):优先用 release 的 SHA256SUMS.txt,否则回退到 GitHub 资产名内嵌校验(无则跳过)
             var expected = await _updates.FetchSha256Async(release, asset.Name, CancellationToken.None);
             if (!string.IsNullOrEmpty(expected))
             {
+                DownloadHub.Stage(utask, DownloadState.Verifying);
                 UpdateStatus = UiResources.T("stUpdateVerifying");
                 var actual = await HashUtil.Sha256FileAsync(path, CancellationToken.None);
                 if (!HashUtil.HexEquals(expected, actual))
@@ -260,17 +266,20 @@ public partial class SettingsViewModel : ObservableObject
                     TryDeleteFile(path);
                     UpdateStatus = UiResources.T("stUpdateHashFail");
                     DownloadedPackage = null;
+                    DownloadHub.Fail(utask, UiResources.T("stUpdateHashFail"));
                     return;
                 }
             }
 
             DownloadedPackage = path;
             UpdateStatus = string.Format(UiResources.T("stUpdateDownloaded"), path);
+            DownloadHub.Complete(utask);
             Log.Information("更新包已下载并校验:{File}", path);
         }
         catch (Exception ex)
         {
             UpdateStatus = $"{UiResources.T("stUpdateDownloadFailed")}: {ex.Message}";
+            DownloadHub.Fail(utask, ex.Message);
             Log.Error(ex, "下载更新失败");
         }
         finally

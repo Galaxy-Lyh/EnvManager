@@ -403,6 +403,27 @@
     <sys:String x:Key="stAbout">关于</sys:String>
     <sys:String x:Key="stCtrlKHint">提示:任意界面按 Ctrl+K 跳转变量搜索</sys:String>
 
+    <!-- 下载页 -->
+    <sys:String x:Key="navDownloads">下载</sys:String>
+    <sys:String x:Key="dlTitle">下载</sys:String>
+    <sys:String x:Key="dlDesc">所有模块(环境检测 / 版本管理 / 运行库 / 自动更新)的下载与安装任务;切换页面不影响进行中的任务</sys:String>
+    <sys:String x:Key="dlTasks">任务(本次运行)</sys:String>
+    <sys:String x:Key="dlFiles">安装包文件</sys:String>
+    <sys:String x:Key="dlNoTasks">本次运行还没有下载任务</sys:String>
+    <sys:String x:Key="dlNoFiles">下载目录里没有找到安装包文件(zip / exe)</sys:String>
+    <sys:String x:Key="dlOpenDir">打开目录</sys:String>
+    <sys:String x:Key="dlCancel">取消</sys:String>
+    <sys:String x:Key="dlRefresh">刷新</sys:String>
+    <sys:String x:Key="dlStRunning">下载中</sys:String>
+    <sys:String x:Key="dlStVerifying">校验中</sys:String>
+    <sys:String x:Key="dlStExtracting">解压中</sys:String>
+    <sys:String x:Key="dlStInstalling">安装中</sys:String>
+    <sys:String x:Key="dlStDone">已完成</sys:String>
+    <sys:String x:Key="dlStFailed">失败</sys:String>
+    <sys:String x:Key="dlStCancelled">已取消</sys:String>
+    <sys:String x:Key="dlDirHint">扫描目录</sys:String>
+    <sys:String x:Key="dlOpenFolder">打开下载目录</sys:String>
+
     <!-- 第 24 章:运行库 -->
     <sys:String x:Key="navRuntime">运行库</sys:String>
     <sys:String x:Key="rtIntro">仅安装你需要的组件。检测基于本机安装目录、注册表与微软官方 release metadata;安装前校验哈希与微软签名,串行执行且不强杀安装器。</sys:String>

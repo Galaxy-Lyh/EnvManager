@@ -403,6 +403,27 @@
     <sys:String x:Key="stAbout">About</sys:String>
     <sys:String x:Key="stCtrlKHint">Tip: press Ctrl+K anywhere to jump to variable search</sys:String>
 
+    <!-- Downloads page -->
+    <sys:String x:Key="navDownloads">Downloads</sys:String>
+    <sys:String x:Key="dlTitle">Downloads</sys:String>
+    <sys:String x:Key="dlDesc">Download &amp; install tasks from every module (Detect / Versions / Runtimes / Auto-update); switching pages never interrupts a running task</sys:String>
+    <sys:String x:Key="dlTasks">Tasks (this session)</sys:String>
+    <sys:String x:Key="dlFiles">Installer files</sys:String>
+    <sys:String x:Key="dlNoTasks">No downloads started in this session yet</sys:String>
+    <sys:String x:Key="dlNoFiles">No installer files (zip / exe) found in the download folders</sys:String>
+    <sys:String x:Key="dlOpenDir">Open folder</sys:String>
+    <sys:String x:Key="dlCancel">Cancel</sys:String>
+    <sys:String x:Key="dlRefresh">Refresh</sys:String>
+    <sys:String x:Key="dlStRunning">Downloading</sys:String>
+    <sys:String x:Key="dlStVerifying">Verifying</sys:String>
+    <sys:String x:Key="dlStExtracting">Extracting</sys:String>
+    <sys:String x:Key="dlStInstalling">Installing</sys:String>
+    <sys:String x:Key="dlStDone">Done</sys:String>
+    <sys:String x:Key="dlStFailed">Failed</sys:String>
+    <sys:String x:Key="dlStCancelled">Cancelled</sys:String>
+    <sys:String x:Key="dlDirHint">Folders</sys:String>
+    <sys:String x:Key="dlOpenFolder">Open download folder</sys:String>
+
     <!-- Chapter 24: Runtimes -->
     <sys:String x:Key="navRuntime">Runtimes</sys:String>
     <sys:String x:Key="rtIntro">Install only what you need. Detection uses local install directories, the registry and official Microsoft release metadata; packages are hash- and Microsoft-signature-verified before a serial install that never force-kills an installer.</sys:String>

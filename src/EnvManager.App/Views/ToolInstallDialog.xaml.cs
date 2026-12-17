@@ -274,12 +274,20 @@ public partial class ToolInstallDialog : Window
 
         var cts = new CancellationTokenSource();
         _cts = cts;
+        var task = DownloadHub.Track($"{_spec.Name} {item.R.Version}",
+            item.R.FileName, saveDir, cts.Cancel);
         SetBusy(true);
         StatusText.Visibility = Visibility.Collapsed;
         ProgressPanel.Visibility = Visibility.Visible;
         Bar.IsIndeterminate = true;
         Bar.Value = 0;
         ProgressText.Text = UiResources.T("vrStagePreparing");
+        void Fail(string msg)
+        {
+            SetStatus(msg);
+            DownloadHub.Fail(task, msg);
+        }
+
         try
         {
             // git/ffmpeg 选"国内镜像"= GitHub 加速代理(仅换传输地址,哈希仍按官方 digest 校验)
@@ -290,7 +298,11 @@ public partial class ToolInstallDialog : Window
                 release = release with { Url = DownloadSources.GhProxyPrefix + release.Url };
             }
 
-            var progress = new Progress<InstallProgress>(ApplyProgress);
+            var progress = new Progress<InstallProgress>(p =>
+            {
+                ApplyProgress(p);
+                DownloadHub.ApplyInstallProgress(task, p);
+            });
             var entry = await _installer.InstallAsync(release, _spec, progress, cts.Token, saveDir);
             if (!_aclApplied)
             {
@@ -324,42 +336,44 @@ public partial class ToolInstallDialog : Window
                 }
             }
 
+            DownloadHub.Complete(task);
             DialogResult = true;
             Close();
         }
         catch (OperationCanceledException)
         {
-            SetStatus(cts.IsCancellationRequested
+            Fail(cts.IsCancellationRequested
                 ? UiResources.T("vrCancelled")
                 : $"{UiResources.T("vrNetFail")}: timeout/cancel");
+            DownloadHub.Cancelled(task);
         }
         catch (TargetExistsException)
         {
-            SetStatus(UiResources.T("vrTargetExists"));
+            Fail(UiResources.T("vrTargetExists"));
         }
         catch (HashMismatchException ex)
         {
-            SetStatus($"{UiResources.T("vrHashMismatch")}. {ex.Message}");
+            Fail($"{UiResources.T("vrHashMismatch")}. {ex.Message}");
         }
         catch (DiskSpaceException ex)
         {
-            SetStatus($"{UiResources.T("vrDiskFull")}. {ex.Message}");
+            Fail($"{UiResources.T("vrDiskFull")}. {ex.Message}");
         }
         catch (PackageStructureException ex)
         {
-            SetStatus($"{UiResources.T("vrBadPackage")}. {ex.Message}");
+            Fail($"{UiResources.T("vrBadPackage")}. {ex.Message}");
         }
         catch (ChecksumMissingException ex)
         {
-            SetStatus($"{UiResources.T("vrChecksumMissing")}. {ex.Message}");
+            Fail($"{UiResources.T("vrChecksumMissing")}. {ex.Message}");
         }
         catch (HttpRequestException ex)
         {
-            SetStatus($"{UiResources.T("vrNetFail")}: {ex.Message}");
+            Fail($"{UiResources.T("vrNetFail")}: {ex.Message}");
         }
         catch (Exception ex)
         {
-            SetStatus($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
+            Fail($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
             Log.Error(ex, "页内安装 {Tool} {Version} 失败", _spec.Key, item.Version);
         }
         finally

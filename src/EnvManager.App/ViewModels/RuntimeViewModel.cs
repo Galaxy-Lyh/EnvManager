@@ -30,6 +30,16 @@ public partial class RuntimeViewModel : ObservableObject
     /// <summary>安装包下载客户端:大文件下载不设整体超时。</summary>
     private static readonly HttpClient DownloadHttp = CreateHttp(Timeout.InfiniteTimeSpan);
 
+    /// <summary>进程级扫描缓存:切页返回不重跑检测与 dxdiag(TTL 内);「重新检测」强制刷新。</summary>
+    private static readonly TimeSpan ScanCacheTtl = TimeSpan.FromMinutes(5);
+    private static DateTimeOffset _lastScanAt = DateTimeOffset.MinValue;
+    private static List<RuntimeProduct>? _cacheDotNet;
+    private static List<RuntimeProduct>? _cacheVc;
+    private static List<RuntimeProduct>? _cacheDx;
+    private static Dictionary<string, DotNetChannelRelease?>? _cacheCatalog;
+    private static DxdiagInfo? _cacheDxInfo;
+    private static string? _cacheDxCheckedAt;
+
     private readonly RuntimeDetectionContext _ctx;
     private readonly ProcessRunner _runner = new();
     private readonly RuntimeInstallService _install;
@@ -188,12 +198,30 @@ public partial class RuntimeViewModel : ObservableObject
     // ---------- 检测 ----------
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
-    private Task RedetectAsync() => DetectAsync();
+    private Task RedetectAsync() => DetectAsync(force: true);
 
-    private async Task DetectAsync()
+    private async Task DetectAsync(bool force = false)
     {
         if (IsBusy)
         {
+            return;
+        }
+
+        if (!force && _cacheCatalog is not null
+            && (DateTimeOffset.Now - _lastScanAt) < ScanCacheTtl)
+        {
+            _dotNetDetected = _cacheDotNet;
+            _vcDetected = _cacheVc;
+            _dxDetected = _cacheDx;
+            _catalog = _cacheCatalog;
+            RebuildRows(preserveSelection: false);
+            var cachedFailed = DotNetCatalog.Channels.Count(ch => _catalog.GetValueOrDefault(ch) is null);
+            if (cachedFailed > 0)
+            {
+                SetWarning(string.Format(UiResources.T("rtCatalogWarn"), cachedFailed));
+            }
+
+            _ = RefreshDxInfoAsync();
             return;
         }
 
@@ -214,6 +242,11 @@ public partial class RuntimeViewModel : ObservableObject
             _dxDetected = await Task.Run(() => DirectXDetector.DetectLegacy(_ctx));
             _catalog = await catalogTask;
             failedChannels = DotNetCatalog.Channels.Count(ch => _catalog.GetValueOrDefault(ch) is null);
+            _cacheDotNet = _dotNetDetected;
+            _cacheVc = _vcDetected;
+            _cacheDx = _dxDetected;
+            _cacheCatalog = _catalog;
+            _lastScanAt = DateTimeOffset.Now;
             RebuildRows(preserveSelection: false);
         }
         catch (Exception ex)
@@ -266,6 +299,26 @@ public partial class RuntimeViewModel : ObservableObject
     /// <summary>dxdiag 耗时较长,后台单独刷新诊断卡,不阻塞分区行渲染。</summary>
     private async Task RefreshDxInfoAsync()
     {
+        if (_cacheDxInfo is not null && (DateTimeOffset.Now - _lastScanAt) < ScanCacheTtl)
+        {
+            _dxInfo = _cacheDxInfo;
+            _dxCheckedAt = _cacheDxCheckedAt;
+            DxPending = false;
+            OnPropertyChanged(nameof(HasDxInfo));
+            OnPropertyChanged(nameof(HasDxGpus));
+            OnPropertyChanged(nameof(DxOsText));
+            OnPropertyChanged(nameof(DxDiagVersionText));
+            OnPropertyChanged(nameof(DirectXVersionText));
+            OnPropertyChanged(nameof(DxCheckedAtText));
+            Gpus.Clear();
+            foreach (var g in _cacheDxInfo.Gpus)
+            {
+                Gpus.Add(new GpuRow(g.Name, g.DriverVersion, g.DriverDate, g.WddmVersion));
+            }
+
+            return;
+        }
+
         DxPending = true;
         var info = await Task.Run(() =>
         {
@@ -276,6 +329,8 @@ public partial class RuntimeViewModel : ObservableObject
         {
             _dxInfo = info;
             _dxCheckedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            _cacheDxInfo = info;
+            _cacheDxCheckedAt = _dxCheckedAt;
             DxPending = false;
             Gpus.Clear();
             foreach (var g in info?.Gpus ?? [])
@@ -470,40 +525,62 @@ public partial class RuntimeViewModel : ObservableObject
                 Indeterminate = false;
                 ProgressText = UiResources.T("rtStageDownload");
 
+                var task = DownloadHub.Track(row.Product.DisplayName,
+                    Path.GetFileName(new Uri(pkg.Url).LocalPath), "", cts.Cancel);
                 string packagePath;
                 try
                 {
-                    var progress = new Progress<(long Done, long? Total, double? SpeedBps)>(ApplyDownloadProgress);
+                    var progress = new Progress<(long Done, long? Total, double? SpeedBps)>(p =>
+                    {
+                        ApplyDownloadProgress(p);
+                        DownloadHub.Progress(task, p.Done, p.Total, p.SpeedBps);
+                    });
                     packagePath = await _install.DownloadAsync(pkg, progress, cts.Token);
+                    task.SaveDir = Path.GetDirectoryName(packagePath) ?? "";
                 }
                 catch (OperationCanceledException)
                 {
+                    DownloadHub.Cancelled(task);
                     SetWarning(UiResources.T("rtCancelled"));
                     break;
                 }
                 catch (Exception ex)
                 {
+                    DownloadHub.Fail(task, ex.Message);
                     AddResult(row.Product.DisplayName, null, false, null,
                         $"{UiResources.T("rtNetFail")}: {ex.Message}");
                     Log.Warning(ex, "运行库下载失败:{Product}", pkg.ProductId);
                     continue;
                 }
 
+                DownloadHub.Stage(task, DownloadState.Verifying);
                 Indeterminate = true;
                 ProgressText = UiResources.T("rtStageVerify");
                 var (ok, error) = await _install.VerifyAsync(packagePath, pkg);
                 if (!ok)
                 {
+                    DownloadHub.Fail(task, TranslateError(error));
                     AddResult(row.Product.DisplayName, null, false, null, TranslateError(error));
                     continue;
                 }
 
                 // 安装已开始:不再提供取消(不强杀正在运行的安装器)
+                DownloadHub.Stage(task, DownloadState.Installing);
+                task.CancelAction = null;
                 CanCancel = false;
                 CancelText = UiResources.T("rtWaitInstall");
                 ProgressText = UiResources.T("rtStageInstall");
                 var res = await Task.Run(() => _install.Install(pkg, packagePath, redetect: () => false));
                 needsReboot |= res.RequiresReboot;
+                if (res.ErrorCode is null)
+                {
+                    DownloadHub.Complete(task);
+                }
+                else
+                {
+                    DownloadHub.Fail(task, TranslateError(res.ErrorCode));
+                }
+
                 AddResult(row.Product.DisplayName, res.ExitCode, res.RequiresReboot, res.LogPath,
                     res.ErrorCode is null ? null : TranslateError(res.ErrorCode));
             }
@@ -517,7 +594,7 @@ public partial class RuntimeViewModel : ObservableObject
             IsBusy = false;
         }
 
-        await DetectAsync();
+        await DetectAsync(force: true);
         if (needsReboot)
         {
             RebootPromptVisible = true;

@@ -132,6 +132,7 @@ public partial class MainWindowViewModel : ObservableObject
             new NavItem { Key = "path", Title = UiResources.T("navPath"), Glyph = Glyph(0xE71B), CreatePage = () => new PathView(InteractiveUser, Runner) },
             new NavItem { Key = "versions", Title = UiResources.T("navVersions"), Glyph = Glyph(0xE8F1), CreatePage = () => new VersionsView(InteractiveUser, _repo, Runner) },
             new NavItem { Key = "runtime", Title = UiResources.T("navRuntime"), Glyph = Glyph(0xE8D2), CreatePage = () => new RuntimeView() },
+            new NavItem { Key = "downloads", Title = UiResources.T("navDownloads"), Glyph = Glyph(0xE896), CreatePage = () => new DownloadsView() },
             new NavItem { Key = "variables", Title = UiResources.T("navVariables"), Glyph = Glyph(0xE8EC), CreatePage = () => new VariablesView(InteractiveUser, Runner) },
             new NavItem { Key = "history", Title = UiResources.T("navHistory"), Glyph = Glyph(0xE823), CreatePage = () => new HistoryView(Runner, _userSnapDir) },
             new NavItem { Key = "settings", Title = UiResources.T("navSettings"), Glyph = Glyph(0xE713), CreatePage = () => new SettingsView(InteractiveUser, _repo, Runner) },

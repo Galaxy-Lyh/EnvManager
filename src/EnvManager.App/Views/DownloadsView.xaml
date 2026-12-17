@@ -1,0 +1,179 @@
+<UserControl x:Class="EnvManager.App.Views.DownloadsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EnvManager.App.Services">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool2Vis"/>
+        <svc:NullOrEmptyToVisibilityConverter x:Key="NullEmpty2Vis"/>
+
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="8" Padding="10,5" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush2}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 任务状态徽章颜色 -->
+        <Style x:Key="StateBadge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Severity}" Value="ok">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="danger">
+                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="muted">
+                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StateBadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Severity}" Value="ok">
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="muted">
+                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="TaskRowTemplate">
+            <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Tool}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource StateBadge}" Margin="10,0,0,0">
+                                <TextBlock Style="{StaticResource StateBadgeText}" Text="{Binding StateText}"/>
+                            </Border>
+                            <TextBlock Text="{Binding TimeText}" FontSize="11" Margin="10,1,0,0"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding FileName}" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding SaveDir}"/>
+                        <TextBlock Text="{Binding Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource DangerBrush}"
+                                   Visibility="{Binding Error, Converter={StaticResource NullEmpty2Vis}}"/>
+                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding Percent}" Margin="0,8,0,0"
+                                     Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BorderBrush2}"
+                                     BorderThickness="0" Visibility="{Binding HasBar, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="{Binding SizeText}" FontSize="12" TextAlignment="Right"
+                                       Foreground="{DynamicResource Text2Brush}"/>
+                            <TextBlock Text="{Binding SpeedText}" FontSize="11" TextAlignment="Right"
+                                       Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlOpenDir}"
+                                Margin="0,0,8,0" Command="{Binding DataContext.OpenFolderOfTaskCommand,
+                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlCancel}"
+                                Foreground="{DynamicResource DangerBrush}"
+                                Command="{Binding DataContext.CancelTaskCommand,
+                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding CanCancel, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FileRowTemplate">
+            <Grid Margin="16,7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="13" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding DirText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding DirText}"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Text2Brush}" Margin="0,0,16,0"/>
+                <TextBlock Grid.Column="3" Text="{Binding TimeText}" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,0"/>
+                <Button Grid.Column="4" Style="{StaticResource GhostBtn}" Content="{DynamicResource dlOpenDir}"
+                        VerticalAlignment="Center"
+                        Command="{Binding DataContext.OpenFolderOfFileCommand,
+                                RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
+        <StackPanel>
+            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource dlTitle}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,18" Text="{DynamicResource dlDesc}"/>
+
+            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource dlTasks}" Margin="0,0,0,10"/>
+            <ItemsControl ItemsSource="{Binding Tasks}" ItemTemplate="{StaticResource TaskRowTemplate}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,2,0,10" Text="{DynamicResource dlNoTasks}"
+                       Visibility="{Binding Tasks.Count, Converter={StaticResource Bool2Vis}}"/>
+
+            <Grid Margin="0,14,0,10">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource dlFiles}"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding DirText}" FontSize="11" FontFamily="Consolas" Margin="12,2,0,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
+                               MaxWidth="420" TextTrimming="CharacterEllipsis" ToolTip="{Binding DirText}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlOpenFolder}"
+                            Margin="0,0,8,0" Command="{Binding OpenPrimaryDirCommand}"
+                            Visibility="{Binding HasDirs, Converter={StaticResource Bool2Vis}}"/>
+                    <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlRefresh}"
+                            Command="{Binding RefreshCommand}"/>
+                </StackPanel>
+            </Grid>
+            <Border Style="{StaticResource CardStyle}" Padding="0,4">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileRowTemplate}"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="16,8" Text="{DynamicResource dlNoFiles}"
+                               Visibility="{Binding Files.Count, Converter={StaticResource Bool2Vis}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
