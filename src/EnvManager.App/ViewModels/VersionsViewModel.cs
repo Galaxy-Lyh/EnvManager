@@ -32,7 +32,6 @@ public partial class VersionsViewModel : ObservableObject
     private readonly EnvTransactionRunner _runner;
     private ToolEnvSnapshot? _snap;
     private readonly Dictionary<string, List<InstalledVersion>> _cache = new();
-    private readonly Dictionary<string, bool> _scopeSel = new();
     private readonly ToolInstaller _installer;
 
     public ObservableCollection<ToolGroupCard> Groups { get; } = [];
@@ -163,14 +162,6 @@ public partial class VersionsViewModel : ObservableObject
 
             group.AddRequested = () => AddVersionAsync(group);
             group.SwitchRequested = row => SwitchAsync(group, row);
-            group.SystemScope = _scopeSel.GetValueOrDefault(spec.Key);
-            group.PropertyChanged += (_, ev) =>
-            {
-                if (ev.PropertyName == nameof(ToolGroupCard.SystemScope))
-                {
-                    _scopeSel[spec.Key] = group.SystemScope;
-                }
-            };
             group.DownloadNewRequested = () => DownloadNewAsync(group);
             group.RemoveRequested = (g, row) => RemoveManagedAsync(g, row);
             Groups.Add(group);
@@ -259,7 +250,8 @@ public partial class VersionsViewModel : ObservableObject
         }
 
         var spec = group.Spec;
-        var toSystem = group.SystemScope;
+        // 作用域跟随当前 HOME 的实际写入位置(系统级 HOME → 系统级切换,否则用户级)
+        var toSystem = !string.IsNullOrWhiteSpace(snap.SystemVar(spec.HomeVar));
         var scope = toSystem ? EnvVarScope.System : EnvVarScope.User;
         var pathEntry = toSystem ? snap.SystemPath : snap.UserPath;
         var homeOld = toSystem ? snap.SystemVar(spec.HomeVar) : snap.UserVar(spec.HomeVar);
@@ -470,10 +462,6 @@ public sealed partial class ToolGroupCard : ObservableObject
     public string HomeText { get; init; } = "";
     public bool HasHome => HomeText.Length > 0;
     public string? ManagerWarning { get; set; }
-
-    /// <summary>切换目标作用域:false=用户级,true=系统级(管理员写入,全用户生效)。</summary>
-    [ObservableProperty]
-    private bool _systemScope;
 
     public Func<Task>? AddRequested { get; set; }
     public Func<VersionRow, Task>? SwitchRequested { get; set; }

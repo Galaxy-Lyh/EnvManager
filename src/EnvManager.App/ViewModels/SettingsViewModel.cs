@@ -341,43 +341,6 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void BrowseDownloadDir()
-    {
-        string? folder;
-        try
-        {
-            folder = ShellFolderPicker.Pick(UiResources.T("vrSaveDirTitle"),
-                string.IsNullOrWhiteSpace(DownloadDir) ? DownloadDirDisplay : DownloadDir);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"{UiResources.T("stPickDirFailed")}: {ex.Message}";
-            Log.Error(ex, "打开文件夹选择框失败");
-            return;
-        }
-
-        if (folder is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var settings = SettingsStore.Load();
-            settings.DownloadDirectory = folder;
-            SettingsStore.Save(settings);
-            DownloadDir = folder;
-            StatusMessage = string.Format(UiResources.T("stDownloadChanged"), folder);
-            Log.Information("下载目录已修改:{Dir}", folder);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"{UiResources.T("stMirrorSaveFailed")}: {ex.Message}";
-            Log.Error(ex, "保存下载目录失败");
-        }
-    }
-
     // ---------- 第 20 步:诊断 ----------
 
     [RelayCommand]

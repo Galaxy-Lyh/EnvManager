@@ -139,6 +139,18 @@ public static class DownloadHub
         t.FinishedAt = DateTimeOffset.Now;
     });
 
+    /// <summary>清除已结束(完成/失败/取消)的任务记录,进行中的任务保留。</summary>
+    public static void ClearFinished() => OnUi(() =>
+    {
+        for (var i = Tasks.Count - 1; i >= 0; i--)
+        {
+            if (!Tasks[i].IsLive)
+            {
+                Tasks.RemoveAt(i);
+            }
+        }
+    });
+
     /// <summary>ToolInstaller 的 InstallProgress → 任务状态(下载/校验/解压/安装/完成)。</summary>
     public static void ApplyInstallProgress(DownloadTask t, InstallProgress p)
     {

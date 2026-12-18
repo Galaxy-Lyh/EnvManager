@@ -387,10 +387,7 @@
     <sys:String x:Key="stMirror">下载与日志</sys:String>
     <sys:String x:Key="stMirrorDesc">下载源请在"版本管理/运行库"页按软件选择;镜像仅替换下载地址,校验仍走官方哈希</sys:String>
     <sys:String x:Key="stDownloadTitle">安装包下载目录</sys:String>
-    <sys:String x:Key="stDownloadDesc">页内下载的工具安装包统一保存到这里,可自行清理</sys:String>
-    <sys:String x:Key="stDownloadChange">修改位置</sys:String>
-    <sys:String x:Key="stDownloadChanged">下载目录已改为:{0}</sys:String>
-    <sys:String x:Key="stPickDirFailed">打开文件夹选择框失败</sys:String>
+    <sys:String x:Key="stDownloadDesc">页内下载的工具安装包统一保存到这里,可在「下载」页一键清理;更换位置请在下载对话框中选择保存目录</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">保存设置失败</sys:String>
     <sys:String x:Key="stDiag">诊断</sys:String>
     <sys:String x:Key="stDiagDesc">诊断包仅含应用/系统信息、Path 体检统计与最近日志,不包含任何变量值</sys:String>
@@ -423,6 +420,12 @@
     <sys:String x:Key="dlStCancelled">已取消</sys:String>
     <sys:String x:Key="dlDirHint">扫描目录</sys:String>
     <sys:String x:Key="dlOpenFolder">打开下载目录</sys:String>
+    <sys:String x:Key="dlClearHistory">清除历史</sys:String>
+    <sys:String x:Key="dlClearPackages">清除安装包</sys:String>
+    <sys:String x:Key="dlClearPackagesTitle">清除安装包文件</sys:String>
+    <sys:String x:Key="dlClearPackagesPrompt">将删除下载目录中列出的 {0} 个安装包文件,此操作不可恢复(.part 临时文件不受影响)</sys:String>
+    <sys:String x:Key="dlClearPackagesOk">删除</sys:String>
+    <sys:String x:Key="dlClearedPackages">已删除 {0} 个安装包文件</sys:String>
 
     <!-- 第 24 章:运行库 -->
     <sys:String x:Key="navRuntime">运行库</sys:String>

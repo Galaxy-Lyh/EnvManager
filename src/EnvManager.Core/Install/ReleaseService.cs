@@ -105,32 +105,66 @@ public sealed class ReleaseService
             }
             case "git":
             {
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                linked.CancelAfter(MetaTimeout);
-                var json = await _http.GetStringAsync(GitFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                // api.github.com 在国内常被阻断;失败时回退 github.com 发行页 HTML 解析
                 var pf = System.Environment.GetFolderPath(
                     System.Environment.SpecialFolder.ProgramFiles);
                 var gitRoot = string.IsNullOrEmpty(pf) ? @"C:\Program Files\Git" : pf + @"\Git";
-                var list = GitFeed.Parse(json, gitRoot);
-                if (list.Count == 0)
+                List<RemoteRelease> gitList = [];
+                try
+                {
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    linked.CancelAfter(MetaTimeout);
+                    var json = await _http.GetStringAsync(GitFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                    gitList = GitFeed.Parse(json, gitRoot);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // 换回退源
+                }
+
+                if (gitList.Count == 0)
+                {
+                    using var linked2 = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    linked2.CancelAfter(MetaTimeout);
+                    var atom = await _http.GetStringAsync(GitFeed.ReleasesAtomUrl, linked2.Token).ConfigureAwait(false);
+                    gitList = GitFeed.ParseAtom(atom, gitRoot);
+                }
+
+                if (gitList.Count == 0)
                 {
                     throw new HttpRequestException("Git 版本源暂不可达");
                 }
 
-                return list;
+                return gitList;
             }
             case "ffmpeg":
             {
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                linked.CancelAfter(MetaTimeout);
-                var json = await _http.GetStringAsync(FfmpegFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
-                var list = FfmpegFeed.Parse(json);
-                if (list.Count == 0)
+                try
                 {
-                    throw new HttpRequestException("FFmpeg 版本源暂不可达");
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    linked.CancelAfter(MetaTimeout);
+                    var json = await _http.GetStringAsync(FfmpegFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                    var list = FfmpegFeed.Parse(json);
+                    if (list.Count > 0)
+                    {
+                        return list;
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // 换回退源
                 }
 
-                return list;
+                // API 不可达:/releases/latest/download 固定资产名直接构造(无 digest,跳过哈希)
+                return [FfmpegFeed.BuildLatestFallback()];
             }
             case "mysql":
             {

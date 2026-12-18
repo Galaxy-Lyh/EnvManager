@@ -95,10 +95,6 @@
                                    Visibility="{Binding HasHome, Converter={StaticResource Bool2Vis}}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <CheckBox Content="{DynamicResource vrScopeSystem}" VerticalAlignment="Center"
-                                  Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,14,0"
-                                  IsChecked="{Binding SystemScope}"
-                                  ToolTip="{DynamicResource vrHintSystemScope}"/>
                         <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrDownloads}"
                                 Margin="0,0,8,0" Command="{Binding DownloadNewCommand}"/>
                         <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrAdd}"

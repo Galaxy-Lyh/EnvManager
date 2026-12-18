@@ -146,7 +146,13 @@
             <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource dlTitle}"/>
             <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,18" Text="{DynamicResource dlDesc}"/>
 
-            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource dlTasks}" Margin="0,0,0,10"/>
+            <Grid Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource dlTasks}"
+                           VerticalAlignment="Center"/>
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlClearHistory}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Command="{Binding ClearHistoryCommand}"/>
+            </Grid>
             <ItemsControl ItemsSource="{Binding Tasks}" ItemTemplate="{StaticResource TaskRowTemplate}"/>
             <TextBlock Style="{StaticResource MutedText}" Margin="0,2,0,10" Text="{DynamicResource dlNoTasks}"
                        Visibility="{Binding Tasks.Count, Converter={StaticResource Bool2Vis}}"/>
@@ -157,9 +163,16 @@
                                VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding DirText}" FontSize="11" FontFamily="Consolas" Margin="12,2,0,0"
                                VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
-                               MaxWidth="420" TextTrimming="CharacterEllipsis" ToolTip="{Binding DirText}"/>
+                               MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip="{Binding DirText}"/>
+                    <TextBlock Text="{Binding StatusNote}" FontSize="11" Margin="12,2,0,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}"
+                               Visibility="{Binding StatusNote, Converter={StaticResource NullEmpty2Vis}}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlClearPackages}"
+                            Foreground="{DynamicResource DangerBrush}" Margin="0,0,8,0"
+                            Command="{Binding ClearPackagesCommand}"
+                            Visibility="{Binding HasDirs, Converter={StaticResource Bool2Vis}}"/>
                     <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlOpenFolder}"
                             Margin="0,0,8,0" Command="{Binding OpenPrimaryDirCommand}"
                             Visibility="{Binding HasDirs, Converter={StaticResource Bool2Vis}}"/>

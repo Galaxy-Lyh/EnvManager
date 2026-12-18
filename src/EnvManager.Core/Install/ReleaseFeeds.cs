@@ -263,9 +263,18 @@ public static class GitFeed
     public const string ReleasesUrl =
         "https://api.github.com/repos/git-for-windows/git/releases?per_page=30";
 
+    /// <summary>api.github.com 被墙/超时时的回退源:releases.atom 订阅源(github.com 域名,无 digest)。</summary>
+    public const string ReleasesAtomUrl =
+        "https://github.com/git-for-windows/git/releases.atom";
+
+    private const string RepoSlug = "git-for-windows/git";
+
     private static readonly System.Text.RegularExpressions.Regex AssetRx = new(
-        @"^Git-(\d+\.\d+\.\d+(?:\.\d+)?)-64-bit\.exe$",
+        @"^Git-(\d+\.\d+\.\d+(?:\.\d+)?)(?:\(\d+\))?-64-bit\.exe$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly System.Text.RegularExpressions.Regex VerRx = new(
+        @"^\d+\.\d+\.\d+(?:\.\d+)?", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public static List<RemoteRelease> Parse(string json, string gitInstallRoot)
     {
@@ -322,6 +331,68 @@ public static class GitFeed
         list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
         return list.Take(15).ToList();
     }
+
+    /// <summary>releases.atom 回退解析:tag→资产名规则 v2.56.1.windows.2 → Git-2.56.1.2-64-bit.exe、
+    /// v2.47.1(2) → Git-2.47.1(2)-64-bit.exe;rc/预览版剔除;无 digest 标记 Unverified。</summary>
+    public static List<RemoteRelease> ParseAtom(string xml, string gitInstallRoot)
+    {
+        var list = new List<RemoteRelease>();
+        XDocument doc;
+        try
+        {
+            doc = XDocument.Parse(xml);
+        }
+        catch (Exception)
+        {
+            return list;
+        }
+
+        var ns = doc.Root!.GetDefaultNamespace();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in doc.Descendants(ns + "entry"))
+        {
+            var href = entry.Elements(ns + "link")
+                .Select(l => (string?)l.Attribute("href"))
+                .FirstOrDefault(h => h is not null && h.Contains("/releases/tag/", StringComparison.OrdinalIgnoreCase));
+            if (href is null)
+            {
+                continue;
+            }
+
+            var rawTag = href[(href.LastIndexOf("/tag/", StringComparison.Ordinal) + 5)..];
+            if (!rawTag.StartsWith("v", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var verFull = Uri.UnescapeDataString(rawTag)[1..].Replace(".windows", "", StringComparison.Ordinal);
+            if (verFull.Contains("-rc", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var m = VerRx.Match(verFull);
+            if (!m.Success || !seen.Add(m.Value))
+            {
+                continue;
+            }
+
+            var asset = $"Git-{verFull}-64-bit.exe";
+            list.Add(new RemoteRelease
+            {
+                ToolKey = "git",
+                Version = m.Value,
+                Url = $"https://github.com/{RepoSlug}/releases/download/{rawTag}/"
+                      + asset.Replace("(", "%28").Replace(")", "%29"),
+                FileName = asset,
+                Unverified = true,
+                SilentInstallRoot = gitInstallRoot,
+            });
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(15).ToList();
+    }
 }
 
 /// <summary>FFmpeg(BtbN/FFmpeg-Builds):滚动 latest 发行,win64 GPL zip,digest 提供 SHA256。</summary>
@@ -331,6 +402,16 @@ public static class FfmpegFeed
         "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=5";
 
     private const string AssetName = "ffmpeg-master-latest-win64-gpl.zip";
+
+    /// <summary>api.github.com 不可达时的回退:/releases/latest/download 固定资产名(无 digest,Unverified)。</summary>
+    public static RemoteRelease BuildLatestFallback() => new()
+    {
+        ToolKey = "ffmpeg",
+        Version = "master-latest",
+        Url = "https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/" + AssetName,
+        FileName = AssetName,
+        Unverified = true,
+    };
 
     public static List<RemoteRelease> Parse(string json)
     {

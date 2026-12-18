@@ -387,10 +387,7 @@
     <sys:String x:Key="stMirror">Downloads &amp; Logging</sys:String>
     <sys:String x:Key="stMirrorDesc">Pick download sources per tool on the Versions / Runtimes pages; mirrors only replace download URLs, checksums still come from official feeds</sys:String>
     <sys:String x:Key="stDownloadTitle">Installer download folder</sys:String>
-    <sys:String x:Key="stDownloadDesc">Tool installers downloaded in-app are saved here; feel free to clean them up</sys:String>
-    <sys:String x:Key="stDownloadChange">Change location</sys:String>
-    <sys:String x:Key="stDownloadChanged">Download folder changed to: {0}</sys:String>
-    <sys:String x:Key="stPickDirFailed">Failed to open folder picker</sys:String>
+    <sys:String x:Key="stDownloadDesc">Tool installers downloaded in-app are saved here; clean them up from the Downloads page. To change the folder, pick a save dir in the download dialog</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">Failed to save settings</sys:String>
     <sys:String x:Key="stDiag">Diagnostics</sys:String>
     <sys:String x:Key="stDiagDesc">The diagnostics package contains only app/system info, Path health statistics and recent logs — no variable values</sys:String>
@@ -423,6 +420,12 @@
     <sys:String x:Key="dlStCancelled">Cancelled</sys:String>
     <sys:String x:Key="dlDirHint">Folders</sys:String>
     <sys:String x:Key="dlOpenFolder">Open download folder</sys:String>
+    <sys:String x:Key="dlClearHistory">Clear history</sys:String>
+    <sys:String x:Key="dlClearPackages">Delete installers</sys:String>
+    <sys:String x:Key="dlClearPackagesTitle">Delete installer files</sys:String>
+    <sys:String x:Key="dlClearPackagesPrompt">{0} installer files listed in the download folder will be deleted. This cannot be undone (.part files are untouched)</sys:String>
+    <sys:String x:Key="dlClearPackagesOk">Delete</sys:String>
+    <sys:String x:Key="dlClearedPackages">Deleted {0} installer files</sys:String>
 
     <!-- Chapter 24: Runtimes -->
     <sys:String x:Key="navRuntime">Runtimes</sys:String>

@@ -7,6 +7,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EnvManager.App.Services;
+using EnvManager.App.Views;
 using EnvManager.Core.Settings;
 using Serilog;
 
@@ -27,6 +28,9 @@ public partial class DownloadsViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasDirs;
 
+    [ObservableProperty]
+    private string? _statusNote;
+
     public DownloadsViewModel()
     {
         UiResources.LanguageChanged += RefreshFiles;
@@ -36,51 +40,52 @@ public partial class DownloadsViewModel : ObservableObject
     [RelayCommand]
     private void Refresh() => RefreshFiles();
 
-    /// <summary>扫描设置里的下载目录(+ 默认"下载"目录)与其一级子目录中的安装包。</summary>
+    /// <summary>扫描当前下载目录(设置值,未设置则默认"下载"目录)及其 update/tools 子目录中的安装包。</summary>
     private void RefreshFiles()
     {
         Files.Clear();
-        var dirs = new List<string>();
+        StatusNote = null;
 
-        void AddDir(string? d)
-        {
-            if (!string.IsNullOrWhiteSpace(d) && Directory.Exists(d)
-                && !dirs.Any(x => string.Equals(Path.GetFullPath(x), Path.GetFullPath(d),
-                    StringComparison.OrdinalIgnoreCase)))
-            {
-                dirs.Add(d!);
-            }
-        }
-
-        string? primary = null;
+        string? dir = null;
         try
         {
             var s = SettingsStore.Load();
-            AddDir(s.DownloadDirectory);
-            primary = s.DownloadDirectory;
+            dir = s.DownloadDirectory;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "读取下载目录失败");
         }
 
-        var commonData = System.Environment.GetFolderPath(
-            System.Environment.SpecialFolder.CommonApplicationData);
-        AddDir(VersionsViewModel.DefaultDownloadFolder(commonData));
-        AddDir(Path.Combine(commonData, "EnvManager", "downloads"));
-
-        foreach (var dir in dirs.ToList())
+        if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
         {
-            AddDir(Path.Combine(dir, "update"));
-            AddDir(Path.Combine(dir, "tools"));
+            var commonData = System.Environment.GetFolderPath(
+                System.Environment.SpecialFolder.CommonApplicationData);
+            dir = VersionsViewModel.DefaultDownloadFolder(commonData);
         }
 
+        var dirs = new List<string>();
+
+        void AddDir(string d)
+        {
+            if (Directory.Exists(d)
+                && !dirs.Any(x => string.Equals(Path.GetFullPath(x), Path.GetFullPath(d),
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                dirs.Add(d);
+            }
+        }
+
+        AddDir(dir!);
+        AddDir(Path.Combine(dir!, "update"));
+        AddDir(Path.Combine(dir!, "tools"));
+
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in dirs)
+        foreach (var d in dirs)
         {
             try
             {
-                foreach (var f in Directory.EnumerateFiles(dir)
+                foreach (var f in Directory.EnumerateFiles(d)
                              .Where(f => PackageExt.Contains(Path.GetExtension(f))))
                 {
                     if (!seen.Add(f))
@@ -93,7 +98,7 @@ public partial class DownloadsViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "扫描下载目录失败:{Dir}", dir);
+                Log.Warning(ex, "扫描下载目录失败:{Dir}", d);
             }
         }
 
@@ -104,13 +109,50 @@ public partial class DownloadsViewModel : ObservableObject
             Files.Add(f);
         }
 
-        DirText = string.Join(" · ", dirs);
+        DirText = dirs.FirstOrDefault() ?? "";
         HasDirs = dirs.Count > 0;
-        PrimaryDir = primary ?? dirs.FirstOrDefault() ?? "";
+        PrimaryDir = dirs.FirstOrDefault() ?? "";
     }
 
     /// <summary>主下载目录(设置值优先),供"打开下载目录"按钮。</summary>
     public string PrimaryDir { get; private set; } = "";
+
+    [RelayCommand]
+    private void ClearHistory() => DownloadHub.ClearFinished();
+
+    [RelayCommand]
+    private void ClearPackages()
+    {
+        var n = Files.Count;
+        if (n == 0)
+        {
+            return;
+        }
+
+        if (!ConfirmDialog.Show(null, UiResources.T("dlClearPackagesTitle"),
+                UiResources.T("dlClearPackagesOk"), true,
+                [new ConfirmDialog.Section("", string.Format(UiResources.T("dlClearPackagesPrompt"), n), false)]))
+        {
+            return;
+        }
+
+        var deleted = 0;
+        foreach (var f in Files.ToList())
+        {
+            try
+            {
+                File.Delete(f.Path);
+                deleted++;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "删除安装包失败:{File}", f.Path);
+            }
+        }
+
+        RefreshFiles();
+        StatusNote = string.Format(UiResources.T("dlClearedPackages"), deleted);
+    }
 
     [RelayCommand]
     private void OpenFolderOfTask(DownloadTask? task)
