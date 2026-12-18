@@ -21,6 +21,10 @@ public sealed record ToolSpec
     public required string[] ScanPatterns { get; init; }
     /// <summary>exe 安装器静默参数模板(占位符 {dir}=受管安装根);null 用 Inno Setup 默认参数。</summary>
     public string[]? SilentInstallArgs { get; init; }
+    /// <summary>标准安装根目录(支持 %ProgramFiles% 占位);null = 继续装 EnvManager\Tools 受管目录。</summary>
+    public string? InstallBase { get; init; }
+    /// <summary>版本子目录名前缀(如 java 用 "jdk-",匹配 Java\jdk* 扫描模式)。</summary>
+    public string DirPrefix { get; init; } = "";
 
     public string ExePath(string root) => root.TrimEnd('\\') + "\\" + ExeRelPath;
 
@@ -43,9 +47,9 @@ public static class ToolCatalog
             ScanPatterns =
             [
                 @"Java\jdk*", @"Eclipse Adoptium\jdk*", @"Microsoft\jdk*",
-                @"Zulu\zulu*", @"Amazon Corretto\jdk*", @"BellSoft\LibericaJDK*",
-                @"java\*",
+                @"Zulu\zulu*", @"Amazon Corretto\jdk*", @"BellSoft\LibericaJDK*", @"java\*",
             ],
+            InstallBase = @"%ProgramFiles%\Java", DirPrefix = "jdk-",
         },
         new ToolSpec
         {
@@ -53,13 +57,15 @@ public static class ToolCatalog
             ExeName = "mvn.cmd", ExeRelPath = @"bin\mvn.cmd",
             VersionArg = "--version", VersionPattern = @"Apache Maven ([\w.\-]+)",
             ScanPatterns = [@"apache-maven*", @"maven\apache-maven*", @"maven\*"],
+            InstallBase = @"%ProgramFiles%\Maven",
         },
         new ToolSpec
         {
             Key = "node", Name = "Node.js", HomeVar = "NODE_HOME",
             ExeName = "node.exe", ExeRelPath = "node.exe",
             VersionArg = "--version", VersionPattern = @"v(\d+\.\d+\.\d+[\w.\-]*)",
-            ScanPatterns = [@"nodejs", @"node\*"],
+            ScanPatterns = [@"nodejs", @"nodejs\*", @"node\*"],
+            InstallBase = @"%ProgramFiles%\nodejs",
         },
         new ToolSpec
         {
@@ -67,6 +73,7 @@ public static class ToolCatalog
             ExeName = "go.exe", ExeRelPath = @"bin\go.exe",
             VersionArg = "version", VersionPattern = @"go version go(\S+)",
             ScanPatterns = [@"Go", @"golang\*", @"go\*"],
+            InstallBase = @"%ProgramFiles%\Go",
         },
         new ToolSpec
         {
@@ -74,6 +81,7 @@ public static class ToolCatalog
             ExeName = "python.exe", ExeRelPath = "python.exe",
             VersionArg = "--version", VersionPattern = @"Python (\S+)",
             ScanPatterns = [@"Python\Python3*", @"Python3*", @"python\*"],
+            InstallBase = @"%ProgramFiles%\Python",
             SilentInstallArgs =
             [
                 "/quiet", "InstallAllUsers=0", "PrependPath=0", "Include_launcher=0",
@@ -87,6 +95,7 @@ public static class ToolCatalog
             ExeName = "gradle.bat", ExeRelPath = @"bin\gradle.bat",
             VersionArg = "--version", VersionPattern = @"Gradle (\d[\w.]*)",
             ScanPatterns = [@"gradle\*", @"Gradle\*"],
+            InstallBase = @"%ProgramFiles%\Gradle",
         },
         new ToolSpec
         {
@@ -94,6 +103,7 @@ public static class ToolCatalog
             ExeName = "nginx.exe", ExeRelPath = "nginx.exe",
             VersionArg = "-v", VersionPattern = @"nginx version: nginx/(\S+)",
             ScanPatterns = [@"nginx*", @"Nginx\*"],
+            InstallBase = @"C:\nginx",
         },
     ];
 
@@ -114,6 +124,7 @@ public static class ToolCatalog
             VersionArg = "--version",
             VersionPattern = @"(?:.*Distrib(?:ute)?|.*?Ver)\s+(\d[\w.]*)",
             ScanPatterns = [@"MySQL\MySQL Server *", @"mysql\*"],
+            InstallBase = @"%ProgramFiles%\MySQL",
         },
         new ToolSpec
         {

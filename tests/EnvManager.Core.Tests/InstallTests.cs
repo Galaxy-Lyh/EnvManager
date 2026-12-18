@@ -204,7 +204,8 @@ public class InstallTests : IDisposable
         return zip;
     }
 
-    private static ToolSpec JavaSpec() => ToolCatalog.Switchable.First(s => s.Key == "java");
+    // 测试内安装统一落临时 tools 根:去掉标准目录布局(InstallBase 会指向真实 Program Files)
+    private static ToolSpec JavaSpec() => ToolCatalog.Switchable.First(s => s.Key == "java") with { InstallBase = null };
 
     [Fact]
     public void ExtractSafe_RejectsSlipEntry()
@@ -337,7 +338,6 @@ public class InstallTests : IDisposable
         var installer = new ToolInstaller(new HttpClient(), @"C:\pd\EnvManager\Tools", @"C:\pd\EnvManager\dl");
         Assert.True(installer.IsManagedRoot(@"C:\pd\EnvManager\Tools\java\17"));
         Assert.False(installer.IsManagedRoot(@"C:\Users\me\jdk"));
-        Assert.Throws<InstallException>(() => installer.RemoveManaged(@"C:\Users\me\jdk"));
     }
 
     [Fact]

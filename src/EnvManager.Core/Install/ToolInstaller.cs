@@ -52,13 +52,43 @@ public sealed class ToolInstaller
     public string ToolsRoot { get; }
     public string DownloadDir { get; }
     public string ManifestPath { get; }
+    public string? LegacyToolsRoot => _legacyToolsRoot;
 
     public bool IsManagedRoot(string root)
     {
         var full = Path.GetFullPath(root);
-        return ZipSafety.IsWithin(Path.GetFullPath(ToolsRoot), full)
-               || (_legacyToolsRoot is not null
-                   && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full));
+        if (ZipSafety.IsWithin(Path.GetFullPath(ToolsRoot), full)
+            || (_legacyToolsRoot is not null
+                && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full)))
+        {
+            return true;
+        }
+
+        // 标准安装根(Java/nodejs/Go 等)同样视为受管,支持版本页移除
+        foreach (var s in ToolCatalog.Switchable.Concat(ToolCatalog.Downloadable))
+        {
+            if (s.InstallBase is not null
+                && ZipSafety.IsWithin(InstallBaseRoot(s), full))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string InstallBaseRoot(ToolSpec spec) => Path.GetFullPath(
+        (spec.InstallBase ?? "").Replace("%ProgramFiles%",
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles),
+            StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>版本最终安装目录:有标准根的工具装 %ProgramFiles%\{标准目录}\{ver},否则装受管 Tools 目录。</summary>
+    public string ResolveInstallDir(ToolSpec spec, string version)
+    {
+        var ver = Sanitize(version);
+        return spec.InstallBase is null
+            ? Path.Combine(ToolsRoot, spec.Key, ver)
+            : Path.Combine(InstallBaseRoot(spec), spec.DirPrefix + ver);
     }
 
     /// <summary>正在安装中的 工具/版本(防止同一版本并发重复安装)。</summary>
@@ -102,7 +132,7 @@ public sealed class ToolInstaller
     {
         progress.Report(new InstallProgress(InstallStage.Preparing, 0, release.SizeBytes, null));
 
-        var finalDir = Path.Combine(ToolsRoot, release.ToolKey, Sanitize(release.Version));
+        var finalDir = ResolveInstallDir(spec, release.Version);
         if (Directory.Exists(finalDir))
         {
             throw new TargetExistsException(finalDir);
@@ -210,7 +240,7 @@ public sealed class ToolInstaller
         progress.Report(new InstallProgress(InstallStage.Finalizing, 0, null, null));
         try
         {
-            Directory.CreateDirectory(Path.Combine(ToolsRoot, release.ToolKey));
+            Directory.CreateDirectory(Path.GetDirectoryName(finalDir)!);
             Directory.Move(rootDir, finalDir);
         }
         catch (IOException) when (Directory.Exists(finalDir))
@@ -340,38 +370,13 @@ public sealed class ToolInstaller
         return null;
     }
 
-    /// <summary>移除受管版本(仅限受管目录之内,含旧 ProgramData 根),同步更新对应清单。</summary>
-    public void RemoveManaged(string root)
-    {
-        var full = Path.GetFullPath(root);
-        if (!IsManagedRoot(full))
-        {
-            throw new InstallException("该目录不是受管安装,不能从这里移除");
-        }
-
-        if (Directory.Exists(full))
-        {
-            Directory.Delete(full, recursive: true);
-        }
-
-        var manifestPath = _legacyToolsRoot is not null
-                           && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full)
-            ? Path.Combine(_legacyToolsRoot, "manifest.json")
-            : ManifestPath;
-        var manifest = ManagedToolManifest.Load(manifestPath);
-        if (manifest.Remove(full))
-        {
-            manifest.Save(manifestPath);
-        }
-    }
-
     /// <summary>导入本地 ZIP(同样先做结构与路径安全检查,校验可选)。</summary>
     public async Task<ManagedToolEntry> InstallFromLocalZipAsync(
         RemoteRelease release, ToolSpec spec, string zipPath,
         IProgress<InstallProgress> progress, CancellationToken ct)
     {
         progress.Report(new InstallProgress(InstallStage.Verifying, 0, null, null));
-        var finalDir = Path.Combine(ToolsRoot, release.ToolKey, Sanitize(release.Version));
+        var finalDir = ResolveInstallDir(spec, release.Version);
         if (Directory.Exists(finalDir))
         {
             throw new TargetExistsException(finalDir);
@@ -402,7 +407,7 @@ public sealed class ToolInstaller
         }
 
         await Task.CompletedTask;
-        Directory.CreateDirectory(Path.Combine(ToolsRoot, release.ToolKey));
+        Directory.CreateDirectory(Path.GetDirectoryName(finalDir)!);
         Directory.Move(rootDir, finalDir);
         TryDeleteDir(tempDir);
 

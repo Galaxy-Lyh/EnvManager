@@ -203,12 +203,21 @@
     <sys:String x:Key="vrNetFail">Network error</sys:String>
     <sys:String x:Key="vrInstallFailed">Install failed</sys:String>
     <sys:String x:Key="vrManaged">Managed</sys:String>
-    <sys:String x:Key="vrRemove">Remove</sys:String>
-    <sys:String x:Key="vrRemoveTitle">Remove managed version {0} {1}?</sys:String>
-    <sys:String x:Key="vrRemoveOk">Remove</sys:String>
-    <sys:String x:Key="vrRemovePrompt">Deletes {0} (environment untouched). Confirm?</sys:String>
-    <sys:String x:Key="vrRemoveFailed">Remove failed</sys:String>
-    <sys:String x:Key="vrRemoveBusy">The active version cannot be removed</sys:String>
+    <sys:String x:Key="unUninstall">Uninstall</sys:String>
+    <sys:String x:Key="unTitle">Uninstall {0} {1}?</sys:String>
+    <sys:String x:Key="unOk">Uninstall</sys:String>
+    <sys:String x:Key="unLblDir">Install directory</sys:String>
+    <sys:String x:Key="unLblPackages">Installer packages to delete</sys:String>
+    <sys:String x:Key="unLblCache">Cache directories to clean</sys:String>
+    <sys:String x:Key="unLblVar">Variable {0}</sys:String>
+    <sys:String x:Key="unVarDeleted">(deleted)</sys:String>
+    <sys:String x:Key="unSwitchHint">{0} is in use; after uninstall it switches to {1} automatically</sys:String>
+    <sys:String x:Key="unDropHint">In use with no other installed version; uninstalling deletes {0} and removes its bin directory from PATH</sys:String>
+    <sys:String x:Key="unCheckCache">Also clean tool caches (only the default cache dirs listed above)</sys:String>
+    <sys:String x:Key="unTxUninstall">Uninstall {0} {1}</sys:String>
+    <sys:String x:Key="unTxSwitch">Uninstall {0} {1} and switch to {2}</sys:String>
+    <sys:String x:Key="unDone">Uninstalled {0} {1}, freed about {2}</sys:String>
+    <sys:String x:Key="unFailed">Uninstall failed</sys:String>
 
     <sys:String x:Key="vbTitle">Variables</sys:String>
     <sys:String x:Key="vbDesc">User &amp; system variables read straight from the registry; edits write the registry directly (no setx), long values are never truncated</sys:String>

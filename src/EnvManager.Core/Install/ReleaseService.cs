@@ -285,10 +285,9 @@ public sealed class ReleaseService
             }
             case "python":
             {
-                // 官方 FTP 目录列表 → 华为云镜像回退;安装器 exe 静默装到受管目录
-                var toolsRoot = System.IO.Path.Combine(
-                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles),
-                    "EnvManager", "Tools");
+                // 官方 FTP 目录列表 → 华为云镜像回退;安装器 exe 静默装到 %ProgramFiles%\Python\{ver}(与 ToolSpec.InstallBase 一致)
+                var pythonBase = System.IO.Path.Combine(
+                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "Python");
                 foreach (var meta in new[] { PythonFeed.OfficialListUrl, PythonFeed.CnListUrl })
                 {
                     try
@@ -296,7 +295,7 @@ public sealed class ReleaseService
                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
                         linked.CancelAfter(MetaTimeout);
                         var html = await _http.GetStringAsync(meta, linked.Token).ConfigureAwait(false);
-                        var list = PythonFeed.Parse(html, cnMirror, toolsRoot + "\\python");
+                        var list = PythonFeed.Parse(html, cnMirror, pythonBase);
                         if (list.Count > 0)
                         {
                             return list;

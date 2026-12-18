@@ -351,7 +351,7 @@ public partial class ToolInstallDialog : Window
                 catch (Exception ex)
                 {
                     Log.Error(ex, "页内安装后写入 PATH 失败:{Root}", entry.Root);
-                    ResultNote = string.Format(UiResources.T("diPathWriteFailed"), EnvErrorText.For(ex));
+                    ResultNote = string.Format(UiResources.T("diPathWriteFailed"), _spec.Name, EnvErrorText.For(ex));
                 }
             }
 

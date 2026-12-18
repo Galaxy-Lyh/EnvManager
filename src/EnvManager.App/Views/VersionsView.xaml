@@ -76,10 +76,11 @@
                                 Command="{Binding DataContext.SwitchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"
                                 Visibility="{Binding CanSwitch, Converter={StaticResource Bool2Vis}}"/>
-                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource vrRemove}" Margin="8,0,0,0"
-                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource unUninstall}" Margin="8,0,0,0"
+                                Foreground="{DynamicResource DangerBrush}"
+                                Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"
-                                Visibility="{Binding IsManaged, Converter={StaticResource Bool2Vis}}"/>
+                                Visibility="{Binding CanUninstall, Converter={StaticResource Bool2Vis}}"/>
                     </StackPanel>
                 </Grid>
             </Border>

@@ -93,7 +93,8 @@ public sealed class EnvWriteService
             ? _repository.ReadUserVariables(_userSid)
             : _repository.ReadSystemVariables();
 
-        var e = entries.FirstOrDefault(x => x.Name == name);
+        // 注册表值名本身大小写不敏感:用 OrdinalIgnoreCase 匹配,避免 "PATH"/"Path" 差异误报冲突
+        var e = entries.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
         return e is null ? null : new EnvVarSnapshot(e.Kind, e.RawValue);
     }
 

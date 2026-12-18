@@ -203,12 +203,21 @@
     <sys:String x:Key="vrNetFail">网络错误</sys:String>
     <sys:String x:Key="vrInstallFailed">安装失败</sys:String>
     <sys:String x:Key="vrManaged">受管</sys:String>
-    <sys:String x:Key="vrRemove">移除</sys:String>
-    <sys:String x:Key="vrRemoveTitle">移除受管版本 {0} {1}?</sys:String>
-    <sys:String x:Key="vrRemoveOk">移除</sys:String>
-    <sys:String x:Key="vrRemovePrompt">将删除目录 {0}(不修改环境变量);确认?</sys:String>
-    <sys:String x:Key="vrRemoveFailed">移除失败</sys:String>
-    <sys:String x:Key="vrRemoveBusy">当前生效版本不可移除</sys:String>
+    <sys:String x:Key="unUninstall">卸载</sys:String>
+    <sys:String x:Key="unTitle">卸载 {0} {1}?</sys:String>
+    <sys:String x:Key="unOk">卸载</sys:String>
+    <sys:String x:Key="unLblDir">安装目录</sys:String>
+    <sys:String x:Key="unLblPackages">将删除的安装包</sys:String>
+    <sys:String x:Key="unLblCache">可清理的缓存目录</sys:String>
+    <sys:String x:Key="unLblVar">变量 {0}</sys:String>
+    <sys:String x:Key="unVarDeleted">(删除)</sys:String>
+    <sys:String x:Key="unSwitchHint">{0} 正在使用中,卸载后将自动切换到 {1}</sys:String>
+    <sys:String x:Key="unDropHint">正在使用中且没有其它已装版本,卸载后将删除 {0} 变量并从 PATH 移除其命令目录</sys:String>
+    <sys:String x:Key="unCheckCache">同时清理工具缓存(仅上述默认缓存目录)</sys:String>
+    <sys:String x:Key="unTxUninstall">卸载 {0} {1}</sys:String>
+    <sys:String x:Key="unTxSwitch">卸载 {0} {1} 并切换到 {2}</sys:String>
+    <sys:String x:Key="unDone">已卸载 {0} {1},约释放 {2}</sys:String>
+    <sys:String x:Key="unFailed">卸载失败</sys:String>
 
     <sys:String x:Key="vbTitle">变量管理</sys:String>
     <sys:String x:Key="vbDesc">直读注册表的用户与系统环境变量;编辑直接写注册表(不使用 setx),长值不截断</sys:String>

@@ -13,6 +13,9 @@ public partial class ConfirmDialog : Window
         public string Label { get; } = label;
         public string Value { get; } = value;
         public FontFamily MonoFont { get; } = mono ? new FontFamily("Consolas") : new FontFamily("Segoe UI");
+        /// <summary>渲染为复选框(Value 作为勾选文案);确认后调用方读取 Checked。</summary>
+        public bool IsCheck { get; init; }
+        public bool Checked { get; set; }
     }
 
     public ConfirmDialog(string title, string okText, bool danger, IEnumerable<Section> sections)

@@ -149,6 +149,15 @@ iscc /DMyAppVersion=1.1.0 installer/envmanager.iss
 
 ## 更新日志
 
+### v1.1.1
+
+- ✨ **版本管理页新增「卸载」**:每个由本工具安装的版本可一键卸载——优先调用官方静默卸载器(Git/Python),删除安装目录与清单登记,同时清掉对应安装包(含断点残留);确认框预览全部环境变更,历史页可撤销
+- ✨ **使用中版本也允许卸载**:有其它已装版本时自动切换过去再删;没有则删除 HOME 变量并从 PATH 摘掉命令目录,不留悬空引用
+- ✨ **可选清理工具缓存**:卸载 Node/Go/Gradle/Python 时可勾选同时清理默认缓存目录(npm-cache / go-build 与 pkg/mod / .gradle caches / pip Cache),默认不勾选
+- ✨ **下载安装的软件改装系统标准目录**:Java→`Program Files\Java\jdk-*`、Node→`Program Files\nodejs`、Go→`Program Files\Go`、Python→`Program Files\Python`、Maven/Gradle/MySQL 同理,与官网自行安装的位置一致;旧目录已装的版本仍可扫描、切换与卸载
+- 🐞 修复安装成功后误报「安装失败」:PATH 写入失败时现在显示具体变量名与原因,不再抛内部异常
+- 🐞 修复切换/安装时报「环境变量 PATH 已被外部修改」:冲突预检的变量名匹配改为不区分大小写(注册表里 PATH 实际是全大写)
+
 ### v1.1.0
 
 - 🎨 **全部软件图标换成官方品牌图标**:Java / Maven / Node / Git / MySQL / FFmpeg / Go / Python / Gradle / Nginx 与常用软件区(VS Code / Visual Studio / IntelliJ IDEA / Navicat / Apifox / Postman)均使用官方品牌矢量图标,深浅主题各自适配品牌色,任意缩放不发虚

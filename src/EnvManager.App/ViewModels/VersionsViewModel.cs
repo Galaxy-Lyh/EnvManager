@@ -33,6 +33,8 @@ public partial class VersionsViewModel : ObservableObject
     private ToolEnvSnapshot? _snap;
     private readonly Dictionary<string, List<InstalledVersion>> _cache = new();
     private readonly ToolInstaller _installer;
+    private readonly ToolUninstaller _uninstaller;
+    private bool _uninstallBusy;
 
     public ObservableCollection<ToolGroupCard> Groups { get; } = [];
 
@@ -58,6 +60,8 @@ public partial class VersionsViewModel : ObservableObject
             ManagedPaths.ToolsRoot,
             downloads,
             ManagedPaths.LegacyToolsRoot);
+        _uninstaller = new ToolUninstaller(_installer,
+            new[] { downloads, string.IsNullOrWhiteSpace(dl) ? "" : dl! });
         UiResources.LanguageChanged += RebuildCards;
         _ = ScanAsync();
     }
@@ -148,8 +152,9 @@ public partial class VersionsViewModel : ObservableObject
                 var binNorm = PathParser.NormalizeForCompare(spec.BinDir(v.Root));
                 var isHome = !string.IsNullOrWhiteSpace(homeMerged)
                     && PathParser.NormalizeForCompare(homeMerged!) == PathParser.NormalizeForCompare(v.Root);
-                group.Versions.Add(new VersionRow(v, winnerDir == binNorm, isHome,
-                    _installer.IsManagedRoot(v.Root)));
+                var isManaged = _installer.IsManagedRoot(v.Root);
+                group.Versions.Add(new VersionRow(v, winnerDir == binNorm, isHome, isManaged,
+                    isManaged || _uninstaller.FindEntry(v.Root) is not null));
             }
 
             if (spec.Key == "node")
@@ -163,7 +168,7 @@ public partial class VersionsViewModel : ObservableObject
             group.AddRequested = () => AddVersionAsync(group);
             group.SwitchRequested = row => SwitchAsync(group, row);
             group.DownloadNewRequested = () => DownloadNewAsync(group);
-            group.RemoveRequested = (g, row) => RemoveManagedAsync(g, row);
+            group.UninstallRequested = (g, row) => UninstallAsync(g, row);
             Groups.Add(group);
         }
     }
@@ -245,7 +250,7 @@ public partial class VersionsViewModel : ObservableObject
         cached.Add(installed);
         group.Versions.Add(new VersionRow(installed, false,
             PathParser.NormalizeForCompare(snap.Ctx.LookupVar(spec.HomeVar) ?? "") == PathParser.NormalizeForCompare(root),
-            _installer.IsManagedRoot(root)));
+            _installer.IsManagedRoot(root), _installer.IsManagedRoot(root)));
         Log.Information("手动添加 {Tool} 安装目录:{Root}", spec.Name, root);
     }
 
@@ -415,33 +420,226 @@ public partial class VersionsViewModel : ObservableObject
         };
     }
 
-    private async Task RemoveManagedAsync(ToolGroupCard group, VersionRow row)
+    private async Task UninstallAsync(ToolGroupCard group, VersionRow row)
     {
-        if (row.IsEffective)
+        var snap = _snap;
+        if (snap is null || _uninstallBusy)
         {
-            SetWarning(UiResources.T("vrRemoveBusy"));
             return;
         }
+
+        if (!_user.Success || _user.Sid is null)
+        {
+            SetWarning(UiResources.T("vrNoUser"));
+            return;
+        }
+
+        var spec = group.Spec;
+        var root = row.V.Root;
+        var rootNorm = PathParser.NormalizeForCompare(root);
+
+        // 其它已装版本(列表按版本降序);有则卸载后自动切换过去,没有则直接清环境变量
+        var others = group.Versions
+            .Where(r => !ReferenceEquals(r, row) && PathParser.NormalizeForCompare(r.Root) != rootNorm)
+            .ToList();
+
+        IReadOnlyList<EnvChange> changes;
+        string txTitle;
+        string? hint = null;
+        if (others.Count > 0)
+        {
+            var target = others[0];
+            var toSystem = !string.IsNullOrWhiteSpace(snap.SystemVar(spec.HomeVar));
+            var scope = toSystem ? EnvVarScope.System : EnvVarScope.User;
+            var pathEntry = toSystem ? snap.SystemPath : snap.UserPath;
+            var homeOld = toSystem ? snap.SystemVar(spec.HomeVar) : snap.UserVar(spec.HomeVar);
+            var plan = SwitchPlanner.Plan(
+                spec, target.Root,
+                group.Versions.Select(r => r.V.Root).ToList(),
+                PathParser.Split(pathEntry?.RawValue),
+                pathEntry?.Kind ?? EnvVarKind.ExpandString,
+                pathEntry?.RawValue,
+                homeOld,
+                snap.Ctx.LookupVar, scope);
+            changes = plan?.ToChanges() ?? [];
+            txTitle = string.Format(UiResources.T("unTxSwitch"), spec.Name, row.Label, target.Label);
+            if (row.IsEffective || row.IsHomeCurrent)
+            {
+                hint = string.Format(UiResources.T("unSwitchHint"), spec.Name, target.Label);
+            }
+        }
+        else
+        {
+            changes = BuildDropEnvChanges(spec, root, snap);
+            txTitle = string.Format(UiResources.T("unTxUninstall"), spec.Name, row.Label);
+            if (row.IsEffective || row.IsHomeCurrent)
+            {
+                hint = string.Format(UiResources.T("unDropHint"), spec.HomeVar);
+            }
+        }
+
+        var sections = new List<ConfirmDialog.Section>();
+        if (hint is not null)
+        {
+            sections.Add(new ConfirmDialog.Section("", hint, false));
+        }
+
+        sections.Add(new ConfirmDialog.Section(UiResources.T("unLblDir"), root, true));
+        sections.AddRange(EnvPreviewSections(changes));
+
+        var packages = _uninstaller.PackageFiles(_uninstaller.FindEntry(root));
+        if (packages.Count > 0)
+        {
+            sections.Add(new ConfirmDialog.Section(UiResources.T("unLblPackages"),
+                string.Join("\n", packages), true));
+        }
+
+        var cacheDirs = ToolUninstaller.DefaultCacheDirs(spec.Key, snap.Ctx.LookupVar)
+            .Where(Directory.Exists)
+            .ToList();
+        ConfirmDialog.Section? cacheCheck = null;
+        if (cacheDirs.Count > 0)
+        {
+            sections.Add(new ConfirmDialog.Section(UiResources.T("unLblCache"),
+                string.Join("\n", cacheDirs), true));
+            cacheCheck = new ConfirmDialog.Section("", UiResources.T("unCheckCache"), false) { IsCheck = true };
+            sections.Add(cacheCheck);
+        }
+
+        sections.Add(new ConfirmDialog.Section("", UiResources.T("vrHintRestart"), false));
 
         if (!ConfirmDialog.Show(null,
-                string.Format(UiResources.T("vrRemoveTitle"), group.Spec.Name, row.Label),
-                UiResources.T("vrRemoveOk"), true,
-                [new ConfirmDialog.Section("", string.Format(UiResources.T("vrRemovePrompt"), row.Root), false)]))
+                string.Format(UiResources.T("unTitle"), spec.Name, row.Label),
+                UiResources.T("unOk"), true, sections.ToArray()))
         {
             return;
         }
 
+        _uninstallBusy = true;
         try
         {
-            await Task.Run(() => _installer.RemoveManaged(row.Root));
-            Log.Information("已移除受管版本:{Root}", row.Root);
+            // 先落环境事务(历史页可撤销),再删文件,避免 PATH 悬空指向已删目录
+            if (changes.Count > 0)
+            {
+                _runner.Execute(txTitle, changes);
+            }
+
+            var silentCmd = UninstallCommandLookup.Find(root);
+            var report = await Task.Run(() => _uninstaller.Uninstall(
+                spec, root, cacheCheck?.Checked == true, snap.Ctx.LookupVar, silentCmd));
+            SetWarning(string.Format(UiResources.T("unDone"), spec.Name, row.Label,
+                FormatBytes(report.FreedBytes)));
+            Log.Information("已卸载 {Tool}:{Root},释放 {Freed} 字节,清安装包 {Pkgs} 个,清缓存 {Caches} 个",
+                spec.Name, root, report.FreedBytes, report.RemovedPackages.Count, report.RemovedCaches.Count);
             await ScanAsync();
+        }
+        catch (EnvConflictException)
+        {
+            SetWarning(UiResources.T("ptConflict"));
         }
         catch (Exception ex)
         {
-            SetWarning($"{UiResources.T("vrRemoveFailed")}: {ex.Message}");
-            Log.Error(ex, "移除受管版本失败:{Root}", row.Root);
+            SetWarning($"{UiResources.T("unFailed")}: {EnvErrorText.For(ex)}");
+            Log.Error(ex, "卸载失败:{Tool} {Root}", spec.Name, root);
         }
+        finally
+        {
+            _uninstallBusy = false;
+        }
+    }
+
+    /// <summary>卸载最后一个版本的环境变更:两个作用域 PATH 摘掉该工具的 bin 目录,指向该目录的 HOME 变量删除。</summary>
+    private static List<EnvChange> BuildDropEnvChanges(ToolSpec spec, string root, ToolEnvSnapshot snap)
+    {
+        var changes = new List<EnvChange>();
+        var binNorm = PathParser.NormalizeForCompare(spec.BinDir(root));
+        var rootNorm = PathParser.NormalizeForCompare(root);
+
+        foreach (var (scope, pathEntry) in new[]
+                 { (EnvVarScope.System, snap.SystemPath), (EnvVarScope.User, snap.UserPath) })
+        {
+            if (pathEntry is null)
+            {
+                continue;
+            }
+
+            var parts = PathParser.Split(pathEntry.RawValue);
+            var keep = parts.Where(e => !ExpandsToBin(e, binNorm, snap.Ctx.LookupVar)).ToList();
+            if (keep.Count == parts.Count)
+            {
+                continue;
+            }
+
+            changes.Add(new EnvChange
+            {
+                Scope = scope,
+                Name = "Path",
+                Old = new EnvVarSnapshot(pathEntry.Kind, pathEntry.RawValue),
+                New = new EnvVarSnapshot(pathEntry.Kind, PathParser.Join(keep)),
+            });
+        }
+
+        foreach (var (scope, entries) in new[]
+                 { (EnvVarScope.System, snap.SystemEntries), (EnvVarScope.User, snap.UserEntries) })
+        {
+            var e = entries.FirstOrDefault(x =>
+                x.Name.Equals(spec.HomeVar, StringComparison.OrdinalIgnoreCase));
+            if (e is null)
+            {
+                continue;
+            }
+
+            var exp = PathParser.Expand(e.RawValue, snap.Ctx.LookupVar);
+            var value = exp.FullyExpanded
+                ? exp.Value
+                : e.RawValue.Trim().Trim('"').TrimEnd('\\');
+            if (PathParser.NormalizeForCompare(value) != rootNorm)
+            {
+                continue;
+            }
+
+            changes.Add(new EnvChange
+            {
+                Scope = scope,
+                Name = spec.HomeVar,
+                Old = new EnvVarSnapshot(e.Kind, e.RawValue),
+                New = null,
+            });
+        }
+
+        return changes;
+    }
+
+    private static bool ExpandsToBin(string entry, string binNorm, Func<string, string?> lookup)
+    {
+        var exp = PathParser.Expand(entry, lookup);
+        return exp.FullyExpanded && PathParser.NormalizeForCompare(exp.Value) == binNorm;
+    }
+
+    /// <summary>确认对话框里的环境变更预览:PATH 被移除的条目 + HOME 旧值→新值/(删除)。</summary>
+    private static List<ConfirmDialog.Section> EnvPreviewSections(IReadOnlyList<EnvChange> changes)
+    {
+        var list = new List<ConfirmDialog.Section>();
+        foreach (var c in changes)
+        {
+            if (c.Name.Equals("Path", StringComparison.OrdinalIgnoreCase))
+            {
+                var newSet = new HashSet<string>(PathParser.Split(c.New?.Value), StringComparer.Ordinal);
+                foreach (var e in PathParser.Split(c.Old?.Value).Where(e => !newSet.Contains(e)))
+                {
+                    list.Add(new ConfirmDialog.Section("", "-  " + e, true));
+                }
+            }
+            else
+            {
+                var nv = c.New is null ? UiResources.T("unVarDeleted") : c.New.Value;
+                list.Add(new ConfirmDialog.Section(
+                    string.Format(UiResources.T("unLblVar"), c.Name),
+                    $"{c.Old?.Value ?? "—"} → {nv}", true));
+            }
+        }
+
+        return list;
     }
 
     internal static string FormatBytes(long bytes) => bytes switch
@@ -481,7 +679,7 @@ public sealed partial class ToolGroupCard : ObservableObject
     public Func<Task>? AddRequested { get; set; }
     public Func<VersionRow, Task>? SwitchRequested { get; set; }
     public Func<Task>? DownloadNewRequested { get; set; }
-    public Func<ToolGroupCard, VersionRow, Task>? RemoveRequested { get; set; }
+    public Func<ToolGroupCard, VersionRow, Task>? UninstallRequested { get; set; }
 
     [RelayCommand]
     private Task Add() => AddRequested?.Invoke() ?? Task.CompletedTask;
@@ -494,21 +692,22 @@ public sealed partial class ToolGroupCard : ObservableObject
     private Task DownloadNew() => DownloadNewRequested?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task Remove(VersionRow? row) =>
-        row is null || RemoveRequested is null
+    private Task Uninstall(VersionRow? row) =>
+        row is null || UninstallRequested is null
             ? Task.CompletedTask
-            : RemoveRequested.Invoke(this, row);
+            : UninstallRequested.Invoke(this, row);
 }
 
 /// <summary>组内一个已装版本行。</summary>
 public sealed class VersionRow
 {
-    public VersionRow(InstalledVersion version, bool isEffective, bool isHomeCurrent, bool isManaged)
+    public VersionRow(InstalledVersion version, bool isEffective, bool isHomeCurrent, bool isManaged, bool canUninstall)
     {
         V = version;
         IsEffective = isEffective;
         IsHomeCurrent = isHomeCurrent;
         IsManaged = isManaged;
+        CanUninstall = canUninstall;
     }
 
     public InstalledVersion V { get; }
@@ -517,6 +716,8 @@ public sealed class VersionRow
     public bool IsEffective { get; }
     public bool IsHomeCurrent { get; }
     public bool IsManaged { get; }
+    /// <summary>由本工具安装(受管目录或清单登记),允许卸载。</summary>
+    public bool CanUninstall { get; }
     public bool ShowHomeBadge => IsHomeCurrent && !IsEffective;
     public bool CanSwitch => !IsEffective;
 }
