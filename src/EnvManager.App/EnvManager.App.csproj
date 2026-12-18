@@ -13,7 +13,7 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <AssemblyName>EnvManager</AssemblyName>
     <ApplicationIcon>EnvManager.ico</ApplicationIcon>
   </PropertyGroup>

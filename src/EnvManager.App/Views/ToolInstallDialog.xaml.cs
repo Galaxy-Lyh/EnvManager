@@ -307,6 +307,7 @@ public partial class ToolInstallDialog : Window
             DownloadHub.Fail(task, msg);
         }
 
+        var installed = false;
         try
         {
             // git/ffmpeg 选"国内镜像"= GitHub 加速代理(仅换传输地址,哈希仍按官方 digest 校验)
@@ -356,8 +357,14 @@ public partial class ToolInstallDialog : Window
             }
 
             DownloadHub.Complete(task);
-            DialogResult = true;
-            Close();
+            installed = true;
+            // 用户可能已点 X 关掉对话框(下载在后台继续):窗口已关时不能再设 DialogResult,
+            // 否则 WPF 抛异常会把已成功的安装误标为失败
+            if (IsLoaded)
+            {
+                DialogResult = true;
+                Close();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -392,8 +399,15 @@ public partial class ToolInstallDialog : Window
         }
         catch (Exception ex)
         {
-            Fail($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
-            Log.Error(ex, "页内安装 {Tool} {Version} 失败", _spec.Key, item.Version);
+            if (installed)
+            {
+                Log.Warning(ex, "安装完成后的收尾异常(窗口可能已被用户关闭)");
+            }
+            else
+            {
+                Fail($"{UiResources.T("vrInstallFailed")}: {ex.Message}");
+                Log.Error(ex, "页内安装 {Tool} {Version} 失败", _spec.Key, item.Version);
+            }
         }
         finally
         {
