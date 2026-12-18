@@ -640,7 +640,8 @@ public sealed class ToolInstaller
         return HashUtil.HexEquals(expectedHex, actual);
     }
 
-    /// <summary>安全解压:条目名检查 + 解析后路径必须在目标目录内。</summary>
+    /// <summary>安全解压:条目名检查 + 解析后路径必须在目标目录内。
+    /// 同名条目允许覆盖(损坏/断点续传拼接出的重复条目按"后者胜出"处理,与常规解压工具一致,避免"文件已存在"中断安装)。</summary>
     public static void ExtractSafe(string zipPath, string tempDir)
     {
         Directory.CreateDirectory(tempDir);
@@ -667,7 +668,7 @@ public sealed class ToolInstaller
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            e.ExtractToFile(dest, overwrite: false);
+            e.ExtractToFile(dest, overwrite: true);
         }
     }
 

@@ -366,9 +366,9 @@ public sealed class ToolCard
     /// <summary>已安装但不在 PATH:提供一键修复。</summary>
     public bool CanFix => Info.Status == ToolStatus.FoundNotOnPath && !string.IsNullOrEmpty(Info.CommandPath);
 
-    /// <summary>可管理工具未安装:提供"下载安装"跳转版本页。</summary>
-    public bool CanDownload => Info.Status == ToolStatus.NotInstalled
-                               && Info.Key is "java" or "maven" or "node" or "git" or "mysql" or "ffmpeg";
+    /// <summary>10 个可管理工具均提供"下载安装"(已装的也可再装新版本用于切换)。</summary>
+    public bool CanDownload => Info.Key is "java" or "maven" or "node" or "git" or "mysql" or "ffmpeg"
+                               or "go" or "python" or "gradle" or "nginx";
 }
 
 /// <summary>检测页 MySQL 服务卡片。</summary>
@@ -450,7 +450,6 @@ public sealed partial class CommonAppCard : ObservableObject
     {
         Info = info;
         Name = info.Name;
-        Glyph = info.Glyph;
         Installed = info.Installed;
         PathText = info.Installed
             ? info.InstallPath ?? UiResources.T("caInstalledNoPath")
@@ -459,7 +458,6 @@ public sealed partial class CommonAppCard : ObservableObject
 
     public CommonSoftwareInfo Info { get; }
     public string Name { get; }
-    public string Glyph { get; }
     public bool Installed { get; }
     public string PathText { get; }
 

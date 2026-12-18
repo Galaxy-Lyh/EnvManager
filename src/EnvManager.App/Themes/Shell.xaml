@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="BrandIcons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- 基础控件样式。颜色一律 DynamicResource,由 Themes/Dark|Light.xaml 提供 -->
     <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
 
@@ -12,6 +16,76 @@
     <sys:String x:Key="IconMoon">&#xE708;</sys:String>
     <sys:String x:Key="IconShield">&#xEA18;</sys:String>
     <sys:String x:Key="IconInfo">&#xE946;</sys:String>
+
+    <!-- 品牌官方图标:Tag 设工具/软件 key 即自动取对应矢量几何与主题色(navicat 为彩色 ico,模板里单独用 Image) -->
+    <Style x:Key="BrandIconPath" TargetType="Path">
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="java">
+                <Setter Property="Data" Value="{StaticResource GeoJava}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandJavaBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="maven">
+                <Setter Property="Data" Value="{StaticResource GeoMaven}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandMavenBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="node">
+                <Setter Property="Data" Value="{StaticResource GeoNode}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandNodeBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="git">
+                <Setter Property="Data" Value="{StaticResource GeoGit}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandGitBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="mysql">
+                <Setter Property="Data" Value="{StaticResource GeoMysql}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandMysqlBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ffmpeg">
+                <Setter Property="Data" Value="{StaticResource GeoFfmpeg}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandFfmpegBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="go">
+                <Setter Property="Data" Value="{StaticResource GeoGo}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandGoBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="python">
+                <Setter Property="Data" Value="{StaticResource GeoPython}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandPythonBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="gradle">
+                <Setter Property="Data" Value="{StaticResource GeoGradle}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandGradleBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="nginx">
+                <Setter Property="Data" Value="{StaticResource GeoNginx}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandNginxBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="vscode">
+                <Setter Property="Data" Value="{StaticResource GeoVscode}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandVscodeBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="visualstudio">
+                <Setter Property="Data" Value="{StaticResource GeoVisualStudio}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandVisualStudioBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="idea">
+                <Setter Property="Data" Value="{StaticResource GeoIdea}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandIdeaBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="postman">
+                <Setter Property="Data" Value="{StaticResource GeoPostman}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandPostmanBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="apifox">
+                <Setter Property="Data" Value="{StaticResource GeoApifox}"/>
+                <Setter Property="Fill" Value="{DynamicResource BrandApifoxBrush}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <!-- 导航项 -->
     <Style x:Key="NavItemStyle" TargetType="ListBoxItem">

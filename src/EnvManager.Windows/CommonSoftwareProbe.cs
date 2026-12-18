@@ -8,7 +8,7 @@ namespace EnvManager.Windows;
 
 /// <summary>常用软件检测结果:只判断装没装 + 大致安装位置,不负责安装与版本切换。</summary>
 public sealed record CommonSoftwareInfo(
-    string Key, string Name, string Glyph, bool Installed, string? InstallPath, string DownloadUrl);
+    string Key, string Name, bool Installed, string? InstallPath, string DownloadUrl);
 
 /// <summary>
 /// 常用软件检测(VS Code / Visual Studio / IntelliJ IDEA / Navicat / Apifox / Postman):
@@ -17,46 +17,46 @@ public sealed record CommonSoftwareInfo(
 public static class CommonSoftwareProbe
 {
     private sealed record Def(
-        string Key, string Name, string Glyph, string DownloadUrl,
+        string Key, string Name, string DownloadUrl,
         string[] DirPatterns, string[] UninstallHints);
 
     private static readonly Def[] Defs =
     [
-        new("vscode", "VS Code", "\uE7B8", "https://code.visualstudio.com/Download",
+        new("vscode", "VS Code", "https://code.visualstudio.com/Download",
             [
                 @"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe",
                 @"%ProgramFiles%\Microsoft VS Code\Code.exe",
                 @"%ProgramFiles(x86)%\Microsoft VS Code\Code.exe",
             ],
             ["Visual Studio Code"]),
-        new("visualstudio", "Visual Studio", "\uE7C1", "https://visualstudio.microsoft.com/zh-hans/downloads/",
+        new("visualstudio", "Visual Studio", "https://visualstudio.microsoft.com/zh-hans/downloads/",
             [
                 @"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe",
                 @"%ProgramFiles%\Microsoft Visual Studio\2022\*\Common7\IDE\devenv.exe",
                 @"%ProgramFiles(x86)%\Microsoft Visual Studio\2022\*\Common7\IDE\devenv.exe",
             ],
-            ["Visual Studio 20"]),
-        new("idea", "IntelliJ IDEA", "\uE7B8", "https://www.jetbrains.com/idea/download/",
+            ["Visual Studio Community", "Visual Studio Professional", "Visual Studio Enterprise", "Visual Studio Build Tools"]),
+        new("idea", "IntelliJ IDEA", "https://www.jetbrains.com/idea/download/",
             [
                 @"%ProgramFiles%\JetBrains\IntelliJ IDEA*\bin\idea64.exe",
                 @"%LOCALAPPDATA%\Programs\IntelliJ IDEA*\bin\idea64.exe",
                 @"%LOCALAPPDATA%\JetBrains\Toolbox\apps\IntelliJ*\ch-*\IntelliJ*\bin\idea64.exe",
             ],
             ["IntelliJ IDEA"]),
-        new("navicat", "Navicat", "\uE8A1", "https://www.navicat.com.cn/download",
+        new("navicat", "Navicat", "https://www.navicat.com.cn/download",
             [
                 @"%ProgramFiles%\PremiumSoft\Navicat*\navicat.exe",
                 @"%ProgramFiles(x86)%\PremiumSoft\Navicat*\navicat.exe",
             ],
             ["Navicat"]),
-        new("apifox", "Apifox", "\uE7BA", "https://apifox.com/download/",
+        new("apifox", "Apifox", "https://apifox.com/download/",
             [
                 @"%LOCALAPPDATA%\Programs\apifox\Apifox.exe",
                 @"%LOCALAPPDATA%\Programs\Apifox\Apifox.exe",
                 @"%ProgramFiles%\Apifox\Apifox.exe",
             ],
             ["Apifox"]),
-        new("postman", "Postman", "\uE71D", "https://www.postman.com/downloads/",
+        new("postman", "Postman", "https://www.postman.com/downloads/",
             [
                 @"%LOCALAPPDATA%\Postman\App\Postman.exe",
                 @"%ProgramFiles%\Postman\Postman.exe",
@@ -82,17 +82,27 @@ public static class CommonSoftwareProbe
 
             if (path is null)
             {
+                // 卸载表 DisplayName 子串匹配(实际名称多带版本/后缀,如 "IntelliJ IDEA 2026.3.1")
                 foreach (var hint in d.UninstallHints)
                 {
-                    if (uninstallDirs.TryGetValue(hint, out var dir) && !string.IsNullOrWhiteSpace(dir))
+                    foreach (var (name, dir) in uninstallDirs)
                     {
-                        path = dir;
+                        if (name.Contains(hint, StringComparison.OrdinalIgnoreCase)
+                            && !string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+                        {
+                            path = dir;
+                            break;
+                        }
+                    }
+
+                    if (path is not null)
+                    {
                         break;
                     }
                 }
             }
 
-            list.Add(new CommonSoftwareInfo(d.Key, d.Name, d.Glyph, path is not null, path, d.DownloadUrl));
+            list.Add(new CommonSoftwareInfo(d.Key, d.Name, path is not null, path, d.DownloadUrl));
         }
 
         return list;

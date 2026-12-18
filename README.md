@@ -2,7 +2,7 @@
 
 Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node/Git/MySQL/FFmpeg 多版本管理与下载安装、.NET/VC++/DirectX 运行库、MySQL 服务、全局下载中心**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.9-blue)
+![version](https://img.shields.io/badge/version-1.1.0-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -14,7 +14,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 - 🧬 **事务式修改**:每次写入前自动快照,历史页一键撤销,不怕把环境改崩
 - 🩺 **PATH 体检**:失效目录 / 重复 / 相对路径 / 引号包裹 / 变量无法展开等问题一次看全,支持智能清理
 - 🛟 **系统 PATH 兜底**:检测系统 PATH 中丢失的 Windows 标准目录(system32 等),一键恢复
-- 📦 **页内下载安装**:6 个常用工具(Java / Maven / Node / Git / MySQL / FFmpeg)直接选版本、选下载源(官方源 / 国内镜像,Git 支持 npmmirror 阿里镜像)下载安装;版本列表启动即静默预取、秒开,下载支持**断点续传**,慢网络也能下完;装完自动配好 HOME 和 PATH
+- 📦 **页内下载安装**:10 个常用工具(Java / Maven / Node / Git / MySQL / FFmpeg / Go / Python / Gradle / Nginx)直接选版本、选下载源(官方源 / 国内镜像,Git 支持 npmmirror 阿里镜像)下载安装;版本列表启动即静默预取、秒开,下载支持**断点续传**,慢网络也能下完;装完自动配好 HOME 和 PATH
 - 📥 **全局下载中心**:侧栏独立页面汇总所有模块的下载与安装任务——切页面、关弹窗不丢进度,进行中有角标;一键清除历史 / 清除安装包 / 修改下载位置
 - 🔁 **多版本切换**:扫描机器上已装的多个版本,切换 = HOME + PATH 最小变更,作用域自动跟随当前 HOME 写入位置
 - ⚙️ **运行库管家**:检测 .NET、VC++ 运行库、DirectX 状态,一键静默安装,国内镜像加速
@@ -27,8 +27,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.9.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.9.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.1.0.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.1.0.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -37,7 +37,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 ### 概览
 
-环境状态总览:变量数量、PATH 条目数、待处理问题、Java / Maven / Node / Git / MySQL / FFmpeg 六个工具的当前版本与最近操作,附常用页快捷入口。
+环境状态总览:变量数量、PATH 条目数、待处理问题、Java / Maven / Node / Git / MySQL / FFmpeg / Go / Python / Gradle / Nginx 十个工具的当前版本与最近操作,附常用页快捷入口。
 
 ![概览](docs/images/01-overview.png)
 
@@ -72,7 +72,7 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 ### 版本管理
 
-机器上装了多个 Java / Maven / Node / Git / MySQL / FFmpeg 时的管理中心,六个工具同页展示:
+机器上装了多个 Java / Maven / Node / Git / MySQL / FFmpeg / Go / Python / Gradle / Nginx 时的管理中心,十个工具同页展示:
 
 - 扫描所有已安装版本,标出「使用中」与 HOME 指向
 - 「切换到此版本」= HOME + PATH 最小变更事务,作用域自动跟随当前 HOME 的实际写入位置(系统级 HOME → 系统级切换),自动清理旧版本目录残留
@@ -137,7 +137,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.9 installer/envmanager.iss
+iscc /DMyAppVersion=1.1.0 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -148,6 +148,14 @@ iscc /DMyAppVersion=1.0.9 installer/envmanager.iss
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
 
 ## 更新日志
+
+### v1.1.0
+
+- 🎨 **全部软件图标换成官方品牌图标**:Java / Maven / Node / Git / MySQL / FFmpeg / Go / Python / Gradle / Nginx 与常用软件区(VS Code / Visual Studio / IntelliJ IDEA / Navicat / Apifox / Postman)均使用官方品牌矢量图标,深浅主题各自适配品牌色,任意缩放不发虚
+- 🎨 概览页 10 张工具卡布局重排:横竖间距均匀、窄卡紧凑排版,修复卡片粘连挤在一起的问题
+- ✨ 环境检测页 10 个工具**始终显示「下载安装」按钮**:已安装的工具也能直接再装一个新版本用于切换(修复 Python 已安装时按钮消失)
+- 🐞 修复常用软件误报"未安装":卸载注册表匹配从精确名改为子串匹配——装到自定义目录或名称带版本号(如 `IntelliJ IDEA 2026.3.1`、`Navicat Premium 18.0`、`Microsoft Visual Studio Code (User)`)都能正确检出
+- 🐞 修复安装解压偶发「文件 "java.dll" 已经存在」导致安装失败:解压对重复条目按常规解压工具的"后者胜出"覆盖处理,不再中断
 
 ### v1.0.9
 

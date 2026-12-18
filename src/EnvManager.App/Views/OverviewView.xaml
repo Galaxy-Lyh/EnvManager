@@ -59,114 +59,114 @@
             </UniformGrid>
 
             <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovTools}" Margin="0,22,0,10"/>
-            <UniformGrid Columns="5">
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
+            <UniformGrid Columns="5" Margin="0,0,-12,-12">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="java" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Java" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding JavaVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding JavaVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xECF0;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="node" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Node.js" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding NodeVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding NodeVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="maven" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Maven" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding MavenVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding MavenVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE909;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="git" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Git" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding GitVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding GitVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE964;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="mysql" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="MySQL" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding MySqlVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding MySqlVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="ffmpeg" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="FFmpeg" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding FfmpegVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding FfmpegVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="go" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Go" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding GoVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding GoVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xEC67;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="python" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Python" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding PythonVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding PythonVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="gradle" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Gradle" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding GradleVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding GradleVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                        <StackPanel Margin="12,0,0,0">
+                        <Path Style="{StaticResource BrandIconPath}" Tag="nginx" Width="18" Height="18"/>
+                        <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="Nginx" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock Text="{Binding NginxVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
-                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding NginxVersion}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>

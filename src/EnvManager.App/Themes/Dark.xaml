@@ -20,4 +20,21 @@
     <SolidColorBrush x:Key="DangerBrush" Color="#F85149"/>
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#3D1D20"/>
 
+    <!-- 品牌图标色(深色主题:整体提亮保证对比度) -->
+    <SolidColorBrush x:Key="BrandJavaBrush" Color="#EA2D2E"/>
+    <SolidColorBrush x:Key="BrandMavenBrush" Color="#C71A36"/>
+    <SolidColorBrush x:Key="BrandNodeBrush" Color="#5FA04E"/>
+    <SolidColorBrush x:Key="BrandGitBrush" Color="#F05033"/>
+    <SolidColorBrush x:Key="BrandMysqlBrush" Color="#5B8BB5"/>
+    <SolidColorBrush x:Key="BrandFfmpegBrush" Color="#78CC9D"/>
+    <SolidColorBrush x:Key="BrandGoBrush" Color="#00ADD8"/>
+    <SolidColorBrush x:Key="BrandPythonBrush" Color="#4B8BBE"/>
+    <SolidColorBrush x:Key="BrandGradleBrush" Color="#79C7D3"/>
+    <SolidColorBrush x:Key="BrandNginxBrush" Color="#00A63E"/>
+    <SolidColorBrush x:Key="BrandVscodeBrush" Color="#29A3E3"/>
+    <SolidColorBrush x:Key="BrandVisualStudioBrush" Color="#9B6FC9"/>
+    <SolidColorBrush x:Key="BrandIdeaBrush" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="BrandPostmanBrush" Color="#FF6C37"/>
+    <SolidColorBrush x:Key="BrandApifoxBrush" Color="#FF7A3D"/>
+
 </ResourceDictionary>
