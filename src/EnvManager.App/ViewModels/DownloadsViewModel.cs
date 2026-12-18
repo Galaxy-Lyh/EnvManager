@@ -120,6 +120,46 @@ public partial class DownloadsViewModel : ObservableObject
     [RelayCommand]
     private void ClearHistory() => DownloadHub.ClearFinished();
 
+    /// <summary>修改安装包下载保存目录(设置页只展示,统一在这里改)。</summary>
+    [RelayCommand]
+    private void ChangeDownloadDir()
+    {
+        string? folder;
+        try
+        {
+            folder = ShellFolderPicker.Pick(UiResources.T("vrSaveDirTitle"),
+                string.IsNullOrWhiteSpace(PrimaryDir) ? null : PrimaryDir);
+        }
+        catch (Exception ex)
+        {
+            StatusNote = $"{UiResources.T("dlPickDirFailed")}: {ex.Message}";
+            Log.Error(ex, "打开文件夹选择框失败");
+            return;
+        }
+
+        if (folder is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var s = SettingsStore.Load();
+            s.DownloadDirectory = folder;
+            SettingsStore.Save(s);
+            Log.Information("下载目录已修改:{Dir}", folder);
+        }
+        catch (Exception ex)
+        {
+            StatusNote = $"{UiResources.T("stMirrorSaveFailed")}: {ex.Message}";
+            Log.Error(ex, "保存下载目录失败");
+            return;
+        }
+
+        RefreshFiles();
+        StatusNote = string.Format(UiResources.T("dlDirChanged"), folder);
+    }
+
     [RelayCommand]
     private void ClearPackages()
     {

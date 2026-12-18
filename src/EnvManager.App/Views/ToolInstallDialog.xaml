@@ -15,8 +15,8 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="VersionLabel" Grid.Column="0" FontSize="13" VerticalAlignment="Center"
                        Foreground="{DynamicResource Text2Brush}"/>
@@ -24,7 +24,7 @@
                       SelectionChanged="OnSeriesChanged"/>
             <TextBlock x:Name="MirrorLabel" Grid.Column="2" FontSize="13" Margin="24,0,8,0"
                        VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"/>
-            <ComboBox x:Name="MirrorBox" Grid.Column="4" Width="150" SelectionChanged="OnMirrorChanged"/>
+            <ComboBox x:Name="MirrorBox" Grid.Column="3" Width="150" SelectionChanged="OnMirrorChanged"/>
         </Grid>
 
         <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="1" CornerRadius="8"

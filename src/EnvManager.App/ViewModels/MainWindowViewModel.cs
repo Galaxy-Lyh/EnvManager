@@ -71,8 +71,33 @@ public partial class MainWindowViewModel : ObservableObject
             sid);
 
         UiResources.LanguageChanged += RebuildNav;
+        DownloadHub.ActiveChanged += UpdateDownloadsBadge;
         RebuildNav();
         SelectedItem = _items[0];
+    }
+
+    /// <summary>侧栏「下载」右侧角标:进行中任务数(①②…⑩+),0 时隐藏。</summary>
+    private void UpdateDownloadsBadge()
+    {
+        var n = 0;
+        foreach (var t in DownloadHub.Tasks)
+        {
+            if (t.IsLive)
+            {
+                n++;
+            }
+        }
+
+        var item = _items.Find(i => i.Key == "downloads");
+        if (item is not null)
+        {
+            item.Badge = n switch
+            {
+                0 => "",
+                <= 10 => ((char)(0x2460 + n - 1)).ToString(),
+                _ => "⑩+",
+            };
+        }
     }
 
     /// <summary>第 4 步识别出的交互用户,后续用户作用域读写以此为准。</summary>
@@ -109,13 +134,11 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void ShowSessionInfo()
     {
-        var u = InteractiveUser;
-        var text = u.Success
-            ? $"交互用户:{u.Account}\nSID:{u.Sid}\n会话 ID:{u.SessionId}\n注册表根:{u.RegistryRoot}\n\n进程账户:{u.ProcessAccount}\n同一账户:{(u.IsSameAsProcessUser ? "是" : "否(跨账户提权)")}"
-                  + (u.Error is null ? "" : $"\n\n备注:{u.Error}")
-            : $"未能识别交互用户\n原因:{u.Error}\n进程账户:{u.ProcessAccount}\n\n用户作用域写入将被禁止。";
-        MessageBox.Show(text, UiResources.T("navSettings"), MessageBoxButton.OK,
-            u.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        var dlg = new AboutDialog
+        {
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        dlg.ShowDialog();
     }
 
     private static string Glyph(int codePoint) => char.ConvertFromUtf32(codePoint);
@@ -164,6 +187,7 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(UserDisplayName));
         OnPropertyChanged(nameof(UserInitial));
         OnPropertyChanged(nameof(UserBadge));
+        UpdateDownloadsBadge();
     }
 
     partial void OnSelectedItemChanged(NavItem? value)

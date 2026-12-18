@@ -81,6 +81,9 @@ public partial class App : Application
             Log.Warning("用户识别备注:{Error}", user.Error);
         }
 
+        // 静默预取全部工具的版本列表(下载安装对话框秒开)
+        EnvManager.App.Services.ReleasePrefetch.StartAll();
+
         base.OnStartup(e);
     }
 

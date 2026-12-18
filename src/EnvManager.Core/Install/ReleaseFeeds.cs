@@ -267,6 +267,10 @@ public static class GitFeed
     public const string ReleasesAtomUrl =
         "https://github.com/git-for-windows/git/releases.atom";
 
+    /// <summary>国内可直接访问的 npmmirror(阿里)git-for-windows 二进制镜像目录列表。</summary>
+    public const string NpmmirrorListUrl =
+        "https://registry.npmmirror.com/-/binary/git-for-windows/";
+
     private const string RepoSlug = "git-for-windows/git";
 
     private static readonly System.Text.RegularExpressions.Regex AssetRx = new(
@@ -334,8 +338,7 @@ public static class GitFeed
 
     /// <summary>releases.atom 回退解析:tag→资产名规则 v2.56.1.windows.2 → Git-2.56.1.2-64-bit.exe、
     /// v2.47.1(2) → Git-2.47.1(2)-64-bit.exe;rc/预览版剔除;无 digest 标记 Unverified。</summary>
-    public static List<RemoteRelease> ParseAtom(string xml, string gitInstallRoot)
-    {
+    public static List<RemoteRelease> ParseAtom(string xml, string gitInstallRoot)    {
         var list = new List<RemoteRelease>();
         XDocument doc;
         try
@@ -388,6 +391,83 @@ public static class GitFeed
                 Unverified = true,
                 SilentInstallRoot = gitInstallRoot,
             });
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(15).ToList();
+    }
+
+    /// <summary>npmmirror 目录列表(JSON 数组,name 形如 "v2.56.1.windows.2/")→ 直链安装器;
+    /// tag→资产名规则与 atom 相同;无官方 digest,标记 Unverified。</summary>
+    public static List<RemoteRelease> ParseNpmmirror(string json, string gitInstallRoot)
+    {
+        var list = new List<RemoteRelease>();
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json);
+        }
+        catch (Exception)
+        {
+            return list;
+        }
+
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return list;
+            }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                var name = AdoptiumFeed.GetString(item, "name");
+                if (name is null)
+                {
+                    continue;
+                }
+
+                var tag = name.TrimEnd('/');
+                if (!tag.StartsWith("v", StringComparison.Ordinal)
+                    || tag.Contains("-rc", StringComparison.OrdinalIgnoreCase)
+                    || tag.Contains("mingit", StringComparison.OrdinalIgnoreCase)
+                    || tag.Contains("preview", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var verFull = tag[1..].Replace(".windows", "", StringComparison.Ordinal);
+                var m = VerRx.Match(verFull);
+                if (!m.Success)
+                {
+                    continue;
+                }
+
+                // 版本后只允许空或 (n) 后缀,其余(如 -rc2.1)剔除
+                var suffix = verFull[m.Value.Length..];
+                if (suffix.Length > 0 && !(suffix.StartsWith('(') && suffix.EndsWith(')')))
+                {
+                    continue;
+                }
+
+                if (!seen.Add(m.Value))
+                {
+                    continue;
+                }
+
+                var asset = $"Git-{verFull}-64-bit.exe";
+                list.Add(new RemoteRelease
+                {
+                    ToolKey = "git",
+                    Version = m.Value,
+                    Url = NpmmirrorListUrl + Uri.EscapeDataString(tag).Replace("%28", "(").Replace("%29", ")")
+                          + "/" + asset.Replace("(", "%28").Replace(")", "%29"),
+                    FileName = asset,
+                    Unverified = true,
+                    SilentInstallRoot = gitInstallRoot,
+                });
+            }
         }
 
         list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));

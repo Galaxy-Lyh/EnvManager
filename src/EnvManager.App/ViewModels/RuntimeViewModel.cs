@@ -42,7 +42,8 @@ public partial class RuntimeViewModel : ObservableObject
 
     private readonly RuntimeDetectionContext _ctx;
     private readonly ProcessRunner _runner = new();
-    private readonly RuntimeInstallService _install;
+    private RuntimeInstallService _install;
+    private string _installBaseDir = "";
     private readonly string _adapterFile;
     private CancellationTokenSource? _cts;
 
@@ -157,11 +158,12 @@ public partial class RuntimeViewModel : ObservableObject
         var commonData = System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData);
         var settings = SettingsStore.Load();
         var dl = settings.DownloadDirectory;
-        var downloadDir = string.IsNullOrWhiteSpace(dl)
-            ? Path.Combine(VersionsViewModel.DefaultDownloadFolder(commonData), "runtimes")
-            : Path.Combine(dl!, "runtimes");
+        _installBaseDir = string.IsNullOrWhiteSpace(dl)
+            ? VersionsViewModel.DefaultDownloadFolder(commonData)
+            : dl!;
         _install = new RuntimeInstallService(
-            DownloadHttp, _runner, AuthenticodeVerifier.Verify, downloadDir,
+            DownloadHttp, _runner, AuthenticodeVerifier.Verify,
+            Path.Combine(_installBaseDir, "runtimes"),
             Path.Combine(App.LogDirectory, "runtimes"))
         {
             PreferCnMirror = settings.DotNetCnMirror,
@@ -501,6 +503,25 @@ public partial class RuntimeViewModel : ObservableObject
                 [.. sections]))
         {
             return;
+        }
+
+        // 首次下载先让用户选保存位置(已设置过则直接复用);换目录后重建安装服务
+        var dl = DownloadFolderPicker.PickOnce();
+        if (dl is null)
+        {
+            SetWarning(UiResources.T("vrCancelled"));
+            return;
+        }
+
+        if (!string.Equals(dl, _installBaseDir, StringComparison.OrdinalIgnoreCase))
+        {
+            _installBaseDir = dl;
+            _install = new RuntimeInstallService(
+                DownloadHttp, _runner, AuthenticodeVerifier.Verify,
+                Path.Combine(dl, "runtimes"), Path.Combine(App.LogDirectory, "runtimes"))
+            {
+                PreferCnMirror = PreferCnMirror,
+            };
         }
 
         var cts = new CancellationTokenSource();

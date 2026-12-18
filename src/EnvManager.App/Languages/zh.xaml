@@ -153,9 +153,8 @@
     <sys:String x:Key="vrScanning">扫描中…</sys:String>
     <sys:String x:Key="vrRescan">重新扫描</sys:String>
     <sys:String x:Key="vrAdd">手动添加</sys:String>
-    <sys:String x:Key="vrAddTitle">添加安装目录</sys:String>
-    <sys:String x:Key="vrAddPrompt">输入工具根目录(其下须包含 {0})</sys:String>
-    <sys:String x:Key="vrAddOk">添加</sys:String>
+    <sys:String x:Key="vrAddPickTitle">选择 {0} 安装目录(其下须包含可执行文件)</sys:String>
+    <sys:String x:Key="vrAddPickFailed">打开文件夹选择框失败</sys:String>
     <sys:String x:Key="vrAddInvalid">目录无效:未在其下找到 {0}</sys:String>
     <sys:String x:Key="vrAddDup">该目录已在列表中</sys:String>
     <sys:String x:Key="vrSwitch">切换到此版本</sys:String>
@@ -188,7 +187,7 @@
     <sys:String x:Key="vrDownloadBusy">已有下载任务进行中</sys:String>
     <sys:String x:Key="vrAlreadyInstalled">该版本已在安装列表中</sys:String>
     <sys:String x:Key="vrCancelled">已取消下载</sys:String>
-    <sys:String x:Key="vrTargetExists">目标版本目录已存在,请先移除或选择其它版本</sys:String>
+    <sys:String x:Key="vrTargetExists">该版本已安装过(目标目录已存在),无需重复安装;如需重装请先在版本列表移除该版本</sys:String>
     <sys:String x:Key="vrHashMismatch">哈希校验失败,安装包已删除</sys:String>
     <sys:String x:Key="vrDiskFull">磁盘空间不足</sys:String>
     <sys:String x:Key="vrBadPackage">安装包结构异常</sys:String>
@@ -387,7 +386,7 @@
     <sys:String x:Key="stMirror">下载与日志</sys:String>
     <sys:String x:Key="stMirrorDesc">下载源请在"版本管理/运行库"页按软件选择;镜像仅替换下载地址,校验仍走官方哈希</sys:String>
     <sys:String x:Key="stDownloadTitle">安装包下载目录</sys:String>
-    <sys:String x:Key="stDownloadDesc">页内下载的工具安装包统一保存到这里,可在「下载」页一键清理;更换位置请在下载对话框中选择保存目录</sys:String>
+    <sys:String x:Key="stDownloadDesc">页内下载的工具安装包统一保存到这里,可在「下载」页一键清理或修改位置</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">保存设置失败</sys:String>
     <sys:String x:Key="stDiag">诊断</sys:String>
     <sys:String x:Key="stDiagDesc">诊断包仅含应用/系统信息、Path 体检统计与最近日志,不包含任何变量值</sys:String>
@@ -399,6 +398,16 @@
     <sys:String x:Key="stDiagFailed">导出诊断包失败</sys:String>
     <sys:String x:Key="stAbout">关于</sys:String>
     <sys:String x:Key="stCtrlKHint">提示:任意界面按 Ctrl+K 跳转变量搜索</sys:String>
+    <sys:String x:Key="abTitle">关于</sys:String>
+    <sys:String x:Key="abIntro">一站式 Windows 开发环境管理工具:环境变量编辑、多版本切换、工具与运行库下载安装</sys:String>
+    <sys:String x:Key="abRepo">项目仓库</sys:String>
+    <sys:String x:Key="abNick">昵称</sys:String>
+    <sys:String x:Key="abEmail">邮箱</sys:String>
+    <sys:String x:Key="abQQ">QQ</sys:String>
+    <sys:String x:Key="abAuthorHome">作者主页</sys:String>
+    <sys:String x:Key="abIssues">问题反馈</sys:String>
+    <sys:String x:Key="abLicense">许可证</sys:String>
+    <sys:String x:Key="abClose">关闭</sys:String>
 
     <!-- 下载页 -->
     <sys:String x:Key="navDownloads">下载</sys:String>
@@ -426,6 +435,9 @@
     <sys:String x:Key="dlClearPackagesPrompt">将删除下载目录中列出的 {0} 个安装包文件,此操作不可恢复(.part 临时文件不受影响)</sys:String>
     <sys:String x:Key="dlClearPackagesOk">删除</sys:String>
     <sys:String x:Key="dlClearedPackages">已删除 {0} 个安装包文件</sys:String>
+    <sys:String x:Key="dlChangeDir">修改下载位置</sys:String>
+    <sys:String x:Key="dlDirChanged">下载位置已改为:{0}</sys:String>
+    <sys:String x:Key="dlPickDirFailed">打开文件夹选择框失败</sys:String>
 
     <!-- 第 24 章:运行库 -->
     <sys:String x:Key="navRuntime">运行库</sys:String>

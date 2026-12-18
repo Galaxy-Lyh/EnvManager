@@ -61,12 +61,44 @@ public sealed class ToolInstaller
                    && ZipSafety.IsWithin(Path.GetFullPath(_legacyToolsRoot), full));
     }
 
+    /// <summary>正在安装中的 工具/版本(防止同一版本并发重复安装)。</summary>
+    private static readonly HashSet<string> InFlight = [];
+
     public async Task<ManagedToolEntry> InstallAsync(
         RemoteRelease release,
         ToolSpec spec,
         IProgress<InstallProgress> progress,
         CancellationToken ct,
         string? downloadDir = null)
+    {
+        var flightKey = release.ToolKey + "/" + release.Version;
+        lock (InFlight)
+        {
+            if (!InFlight.Add(flightKey))
+            {
+                throw new InstallException($"该版本正在安装中,请等待当前任务完成({release.Version})");
+            }
+        }
+
+        try
+        {
+            return await InstallCoreAsync(release, spec, progress, ct, downloadDir).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (InFlight)
+            {
+                InFlight.Remove(flightKey);
+            }
+        }
+    }
+
+    private async Task<ManagedToolEntry> InstallCoreAsync(
+        RemoteRelease release,
+        ToolSpec spec,
+        IProgress<InstallProgress> progress,
+        CancellationToken ct,
+        string? downloadDir)
     {
         progress.Report(new InstallProgress(InstallStage.Preparing, 0, release.SizeBytes, null));
 
@@ -178,6 +210,11 @@ public sealed class ToolInstaller
         {
             Directory.CreateDirectory(Path.Combine(ToolsRoot, release.ToolKey));
             Directory.Move(rootDir, finalDir);
+        }
+        catch (IOException) when (Directory.Exists(finalDir))
+        {
+            // 并发场景:另一任务已抢先落位同一版本目录
+            throw new TargetExistsException(finalDir);
         }
         finally
         {

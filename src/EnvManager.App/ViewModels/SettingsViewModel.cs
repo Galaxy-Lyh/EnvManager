@@ -236,16 +236,20 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        // 首次下载先让用户选保存位置(已设置过则直接复用)
+        var baseDir = DownloadFolderPicker.PickOnce();
+        if (baseDir is null)
+        {
+            UpdateStatus = UiResources.T("vrCancelled");
+            return;
+        }
+
         UpdateBusy = true;
         UpdateStatus = UiResources.T("stUpdateDownloading");
         var utask = DownloadHub.Track($"EnvManager {release.Tag}", asset.Name, "");
         try
         {
-            var settings = SettingsStore.Load();
-            var dir = string.IsNullOrWhiteSpace(settings.DownloadDirectory)
-                ? Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData),
-                    "EnvManager", "downloads", "update")
-                : Path.Combine(settings.DownloadDirectory!, "update");
+            var dir = Path.Combine(baseDir, "update");
             utask.SaveDir = dir;
             var progress = new Progress<(long Done, long? Total, double? Speed)>(p =>
             {

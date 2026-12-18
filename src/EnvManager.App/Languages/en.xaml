@@ -153,9 +153,8 @@
     <sys:String x:Key="vrScanning">Scanning…</sys:String>
     <sys:String x:Key="vrRescan">Re-scan</sys:String>
     <sys:String x:Key="vrAdd">Add manually</sys:String>
-    <sys:String x:Key="vrAddTitle">Add install directory</sys:String>
-    <sys:String x:Key="vrAddPrompt">Enter the tool root directory (must contain {0})</sys:String>
-    <sys:String x:Key="vrAddOk">Add</sys:String>
+    <sys:String x:Key="vrAddPickTitle">Select the {0} install directory (must contain the executable)</sys:String>
+    <sys:String x:Key="vrAddPickFailed">Failed to open folder picker</sys:String>
     <sys:String x:Key="vrAddInvalid">Invalid directory: {0} not found under it</sys:String>
     <sys:String x:Key="vrAddDup">That directory is already listed</sys:String>
     <sys:String x:Key="vrSwitch">Switch to this version</sys:String>
@@ -188,7 +187,7 @@
     <sys:String x:Key="vrDownloadBusy">A download is already running</sys:String>
     <sys:String x:Key="vrAlreadyInstalled">This version is already installed</sys:String>
     <sys:String x:Key="vrCancelled">Download cancelled</sys:String>
-    <sys:String x:Key="vrTargetExists">Target directory exists; remove it or pick another version</sys:String>
+    <sys:String x:Key="vrTargetExists">This version is already installed; remove it from the version list first if you want to reinstall</sys:String>
     <sys:String x:Key="vrHashMismatch">SHA check failed; the package was deleted</sys:String>
     <sys:String x:Key="vrDiskFull">Not enough disk space</sys:String>
     <sys:String x:Key="vrBadPackage">Unexpected package structure</sys:String>
@@ -387,7 +386,7 @@
     <sys:String x:Key="stMirror">Downloads &amp; Logging</sys:String>
     <sys:String x:Key="stMirrorDesc">Pick download sources per tool on the Versions / Runtimes pages; mirrors only replace download URLs, checksums still come from official feeds</sys:String>
     <sys:String x:Key="stDownloadTitle">Installer download folder</sys:String>
-    <sys:String x:Key="stDownloadDesc">Tool installers downloaded in-app are saved here; clean them up from the Downloads page. To change the folder, pick a save dir in the download dialog</sys:String>
+    <sys:String x:Key="stDownloadDesc">Tool installers downloaded in-app are saved here; clean them up or change the folder on the Downloads page</sys:String>
     <sys:String x:Key="stMirrorSaveFailed">Failed to save settings</sys:String>
     <sys:String x:Key="stDiag">Diagnostics</sys:String>
     <sys:String x:Key="stDiagDesc">The diagnostics package contains only app/system info, Path health statistics and recent logs — no variable values</sys:String>
@@ -399,6 +398,16 @@
     <sys:String x:Key="stDiagFailed">Failed to export diagnostics</sys:String>
     <sys:String x:Key="stAbout">About</sys:String>
     <sys:String x:Key="stCtrlKHint">Tip: press Ctrl+K anywhere to jump to variable search</sys:String>
+    <sys:String x:Key="abTitle">About</sys:String>
+    <sys:String x:Key="abIntro">All-in-one Windows dev environment manager: edit variables, switch tool versions, download tools and runtimes</sys:String>
+    <sys:String x:Key="abRepo">Repository</sys:String>
+    <sys:String x:Key="abNick">Nickname</sys:String>
+    <sys:String x:Key="abEmail">Email</sys:String>
+    <sys:String x:Key="abQQ">QQ</sys:String>
+    <sys:String x:Key="abAuthorHome">Author page</sys:String>
+    <sys:String x:Key="abIssues">Feedback</sys:String>
+    <sys:String x:Key="abLicense">License</sys:String>
+    <sys:String x:Key="abClose">Close</sys:String>
 
     <!-- Downloads page -->
     <sys:String x:Key="navDownloads">Downloads</sys:String>
@@ -426,6 +435,9 @@
     <sys:String x:Key="dlClearPackagesPrompt">{0} installer files listed in the download folder will be deleted. This cannot be undone (.part files are untouched)</sys:String>
     <sys:String x:Key="dlClearPackagesOk">Delete</sys:String>
     <sys:String x:Key="dlClearedPackages">Deleted {0} installer files</sys:String>
+    <sys:String x:Key="dlChangeDir">Change download folder</sys:String>
+    <sys:String x:Key="dlDirChanged">Download folder changed to: {0}</sys:String>
+    <sys:String x:Key="dlPickDirFailed">Failed to open folder picker</sys:String>
 
     <!-- Chapter 24: Runtimes -->
     <sys:String x:Key="navRuntime">Runtimes</sys:String>

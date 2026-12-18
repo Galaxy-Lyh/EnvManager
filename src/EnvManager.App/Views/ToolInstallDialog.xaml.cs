@@ -29,7 +29,6 @@ public partial class ToolInstallDialog : Window
     private readonly InteractiveUserResult _user;
     private readonly IEnvironmentRepository _repository;
     private readonly EnvTransactionRunner _runner;
-    private readonly ReleaseService _releases = new(Http);
     private readonly ToolInstaller _installer;
     private readonly ObservableCollection<ReleaseItem> _items = [];
     private readonly List<ReleaseItem> _all = [];
@@ -98,7 +97,7 @@ public partial class ToolInstallDialog : Window
         return c;
     }
 
-    private async Task LoadReleasesAsync()
+    private async Task LoadReleasesAsync(bool force = false)
     {
         _all.Clear();
         _items.Clear();
@@ -106,10 +105,12 @@ public partial class ToolInstallDialog : Window
         LoadingText.Text = UiResources.T("vrReleasesLoading");
         try
         {
-            var s = SettingsStore.Load();
-            var list = await _releases.GetReleasesAsync(
-                _spec.Key, s.NodeMirrorBase, s.MavenMirrorBase,
-                CancellationToken.None, s.JavaCnMirror);
+            // 启动预取的缓存新鲜则秒开;否则等同工具的共享请求(不重复发网络)
+            IReadOnlyList<RemoteRelease> list = force
+                ? await ReleasePrefetch.GetAsync(_spec.Key, force: true)
+                : ReleasePrefetch.TryGetFresh(_spec.Key, out var cached)
+                    ? cached
+                    : await ReleasePrefetch.GetAsync(_spec.Key);
             foreach (var r in list)
             {
                 _all.Add(new ReleaseItem(r, SeriesOf(r.Version)));
@@ -241,7 +242,8 @@ public partial class ToolInstallDialog : Window
             Log.Warning(ex, "保存下载源选择失败");
         }
 
-        _ = LoadReleasesAsync();
+        // 换源改变列表里的下载地址,绕过缓存强制重取
+        _ = LoadReleasesAsync(force: true);
     }
 
     private async void OnInstall(object sender, RoutedEventArgs e)

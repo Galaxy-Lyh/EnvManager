@@ -105,38 +105,58 @@ public sealed class ReleaseService
             }
             case "git":
             {
-                // api.github.com 在国内常被阻断;失败时回退 github.com 发行页 HTML 解析
+                // 国内常访问不到 api.github.com/github.com(浏览器能开多是代理/安全DNS):
+                // 官方 API → npmmirror(阿里)镜像直链 → github.com releases.atom,全失败才报错
                 var pf = System.Environment.GetFolderPath(
                     System.Environment.SpecialFolder.ProgramFiles);
                 var gitRoot = string.IsNullOrEmpty(pf) ? @"C:\Program Files\Git" : pf + @"\Git";
                 List<RemoteRelease> gitList = [];
-                try
+                foreach (var source in new Func<Task<List<RemoteRelease>>>[]
                 {
-                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    linked.CancelAfter(MetaTimeout);
-                    var json = await _http.GetStringAsync(GitFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
-                    gitList = GitFeed.Parse(json, gitRoot);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    async () =>
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var json = await _http.GetStringAsync(GitFeed.ReleasesUrl, linked.Token).ConfigureAwait(false);
+                        return GitFeed.Parse(json, gitRoot);
+                    },
+                    async () =>
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var json = await _http.GetStringAsync(GitFeed.NpmmirrorListUrl, linked.Token).ConfigureAwait(false);
+                        return GitFeed.ParseNpmmirror(json, gitRoot);
+                    },
+                    async () =>
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var atom = await _http.GetStringAsync(GitFeed.ReleasesAtomUrl, linked.Token).ConfigureAwait(false);
+                        return GitFeed.ParseAtom(atom, gitRoot);
+                    },
+                })
                 {
-                    throw;
-                }
-                catch (Exception)
-                {
-                    // 换回退源
+                    try
+                    {
+                        gitList = await source();
+                        if (gitList.Count > 0)
+                        {
+                            break;
+                        }
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        // 尝试下一个源
+                    }
                 }
 
                 if (gitList.Count == 0)
                 {
-                    using var linked2 = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    linked2.CancelAfter(MetaTimeout);
-                    var atom = await _http.GetStringAsync(GitFeed.ReleasesAtomUrl, linked2.Token).ConfigureAwait(false);
-                    gitList = GitFeed.ParseAtom(atom, gitRoot);
-                }
-
-                if (gitList.Count == 0)
-                {
-                    throw new HttpRequestException("Git 版本源暂不可达");
+                    throw new HttpRequestException("Git 版本源暂不可达(官方与国内镜像均超时,可检查代理后重试)");
                 }
 
                 return gitList;

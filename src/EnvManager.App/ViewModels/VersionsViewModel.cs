@@ -191,14 +191,28 @@ public partial class VersionsViewModel : ObservableObject
         }
 
         var spec = group.Spec;
-        var input = InputDialog.Show(null, UiResources.T("vrAddTitle"),
-            string.Format(UiResources.T("vrAddPrompt"), spec.ExeRelPath), UiResources.T("vrAddOk"));
-        if (input is null)
+        // 目录选择框代替手输路径:默认打开到已装版本的父目录(无则 Program Files)
+        var initial = group.Versions.Count > 0
+            ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(group.Versions[0].Root))
+            : System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles);
+        string? picked;
+        try
+        {
+            picked = ShellFolderPicker.Pick(string.Format(UiResources.T("vrAddPickTitle"), spec.Name), initial);
+        }
+        catch (Exception ex)
+        {
+            SetWarning($"{UiResources.T("vrAddPickFailed")}: {ex.Message}");
+            Log.Error(ex, "打开文件夹选择框失败");
+            return;
+        }
+
+        if (picked is null)
         {
             return;
         }
 
-        var root = input.Trim().Trim('"').TrimEnd('\\');
+        var root = picked.TrimEnd('\\');
         if (root.Length == 0 || !Directory.Exists(root) || !File.Exists(Path.Combine(root, spec.ExeRelPath)))
         {
             SetWarning(string.Format(UiResources.T("vrAddInvalid"), spec.ExeRelPath));

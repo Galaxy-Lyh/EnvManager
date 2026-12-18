@@ -1,0 +1,76 @@
+<Window x:Class="EnvManager.App.Views.AboutDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}">
+    <StackPanel Margin="24,20">
+        <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock x:Name="VersionText" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="84"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" x:Name="NickLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" Text="Galaxy-Lyh"/>
+
+            <TextBlock Grid.Row="1" Grid.Column="0" x:Name="RepoLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" FontSize="13" Margin="0,5,0,5">
+                <Hyperlink NavigateUri="https://github.com/Galaxy-Lyh/EnvManager"
+                           RequestNavigate="OnNavigate">github.com/Galaxy-Lyh/EnvManager</Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Row="2" Grid.Column="0" x:Name="HomeLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" FontSize="13" Margin="0,5,0,5">
+                <Hyperlink NavigateUri="https://github.com/Galaxy-Lyh"
+                           RequestNavigate="OnNavigate">github.com/Galaxy-Lyh</Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Row="3" Grid.Column="0" x:Name="IssuesLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" FontSize="13" Margin="0,5,0,5">
+                <Hyperlink NavigateUri="https://github.com/Galaxy-Lyh/EnvManager/issues"
+                           RequestNavigate="OnNavigate">github.com/Galaxy-Lyh/EnvManager/issues</Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Row="4" Grid.Column="0" x:Name="EmailLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" FontSize="13" Margin="0,5,0,5">
+                <Hyperlink NavigateUri="mailto:2974424731@qq.com"
+                           RequestNavigate="OnNavigate">2974424731@qq.com</Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Row="5" Grid.Column="0" x:Name="QqLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" Text="2974424731"/>
+
+            <TextBlock Grid.Row="6" Grid.Column="0" x:Name="LicenseLabel" FontSize="13"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="6" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" Text="MIT License"/>
+        </Grid>
+
+        <Button Content="{DynamicResource abClose}" MinWidth="96" Padding="10,6"
+                HorizontalAlignment="Right" Margin="0,18,0,0" IsCancel="True" IsDefault="True"
+                Click="OnClose"/>
+    </StackPanel>
+</Window>

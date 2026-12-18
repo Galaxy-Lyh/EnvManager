@@ -143,7 +143,13 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
         <StackPanel>
-            <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource dlTitle}"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource PageTitleText}" Text="{DynamicResource dlTitle}"
+                           VerticalAlignment="Center"/>
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource dlChangeDir}"
+                        Margin="16,6,0,0" VerticalAlignment="Bottom"
+                        Command="{Binding ChangeDownloadDirCommand}"/>
+            </StackPanel>
             <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,18" Text="{DynamicResource dlDesc}"/>
 
             <Grid Margin="0,0,0,10">

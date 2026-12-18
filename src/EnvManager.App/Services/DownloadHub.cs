@@ -94,6 +94,22 @@ public static class DownloadHub
 {
     public static ObservableCollection<DownloadTask> Tasks { get; } = [];
 
+    /// <summary>进行中任务数可能变化(侧栏「下载」角标用)。</summary>
+    public static event Action? ActiveChanged;
+
+    private static void RaiseActive()
+    {
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d is null || d.CheckAccess())
+        {
+            ActiveChanged?.Invoke();
+        }
+        else
+        {
+            d.BeginInvoke(() => ActiveChanged?.Invoke());
+        }
+    }
+
     public static DownloadTask Track(string tool, string fileName, string saveDir, Action? cancel = null)
     {
         var t = new DownloadTask
@@ -104,6 +120,7 @@ public static class DownloadHub
             CancelAction = cancel,
         };
         OnUi(() => Tasks.Insert(0, t));
+        RaiseActive();
         return t;
     }
 
@@ -115,41 +132,60 @@ public static class DownloadHub
             t.SpeedBps = speed;
         });
 
-    public static void Stage(DownloadTask t, DownloadState s) => OnUi(() => t.State = s);
-
-    public static void Complete(DownloadTask t) => OnUi(() =>
+    public static void Stage(DownloadTask t, DownloadState s)
     {
-        t.State = DownloadState.Done;
-        t.CancelAction = null;
-        t.FinishedAt = DateTimeOffset.Now;
-    });
+        OnUi(() => t.State = s);
+        RaiseActive();
+    }
 
-    public static void Fail(DownloadTask t, string error) => OnUi(() =>
+    public static void Complete(DownloadTask t)
     {
-        t.State = DownloadState.Failed;
-        t.Error = error;
-        t.CancelAction = null;
-        t.FinishedAt = DateTimeOffset.Now;
-    });
-
-    public static void Cancelled(DownloadTask t) => OnUi(() =>
-    {
-        t.State = DownloadState.Cancelled;
-        t.CancelAction = null;
-        t.FinishedAt = DateTimeOffset.Now;
-    });
-
-    /// <summary>清除已结束(完成/失败/取消)的任务记录,进行中的任务保留。</summary>
-    public static void ClearFinished() => OnUi(() =>
-    {
-        for (var i = Tasks.Count - 1; i >= 0; i--)
+        OnUi(() =>
         {
-            if (!Tasks[i].IsLive)
+            t.State = DownloadState.Done;
+            t.CancelAction = null;
+            t.FinishedAt = DateTimeOffset.Now;
+        });
+        RaiseActive();
+    }
+
+    public static void Fail(DownloadTask t, string error)
+    {
+        OnUi(() =>
+        {
+            t.State = DownloadState.Failed;
+            t.Error = error;
+            t.CancelAction = null;
+            t.FinishedAt = DateTimeOffset.Now;
+        });
+        RaiseActive();
+    }
+
+    public static void Cancelled(DownloadTask t)
+    {
+        OnUi(() =>
+        {
+            t.State = DownloadState.Cancelled;
+            t.CancelAction = null;
+            t.FinishedAt = DateTimeOffset.Now;
+        });
+        RaiseActive();
+    }
+    /// <summary>清除已结束(完成/失败/取消)的任务记录,进行中的任务保留。</summary>
+    public static void ClearFinished()
+    {
+        OnUi(() =>
+        {
+            for (var i = Tasks.Count - 1; i >= 0; i--)
             {
-                Tasks.RemoveAt(i);
+                if (!Tasks[i].IsLive)
+                {
+                    Tasks.RemoveAt(i);
+                }
             }
-        }
-    });
+        });
+        RaiseActive();
+    }
 
     /// <summary>ToolInstaller 的 InstallProgress → 任务状态(下载/校验/解压/安装/完成)。</summary>
     public static void ApplyInstallProgress(DownloadTask t, InstallProgress p)

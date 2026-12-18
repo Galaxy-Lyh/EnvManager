@@ -58,6 +58,31 @@ public class FeedFallbackTests
     }
 
     [Fact]
+    public void GitFeed_ParseNpmmirror_DerivesDirectUrlsAndSkipsNonStable()
+    {
+        const string json = """
+        [
+          {"name":"untagged-8231769e9b878a01c378/","url":"u1"},
+          {"name":"v2.11.1.mingit-prerelease.4/","url":"u2"},
+          {"name":"v2.56.1.windows.2/","url":"u3"},
+          {"name":"v2.47.1(2)/","url":"u4"},
+          {"name":"v2.98.0-rc2.windows.1/","url":"u5"},
+          {"name":"v2.39.2/","url":"u6"}
+        ]
+        """;
+        var list = GitFeed.ParseNpmmirror(json, @"C:\Program Files\Git");
+
+        Assert.Equal(3, list.Count);
+        Assert.Equal("2.56.1.2", list[0].Version);
+        Assert.Equal(
+            "https://registry.npmmirror.com/-/binary/git-for-windows/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe",
+            list[0].Url);
+        var paren = list.Single(r => r.Version == "2.47.1");
+        Assert.Contains("v2.47.1(2)/Git-2.47.1%282%29-64-bit.exe", paren.Url);
+        Assert.All(list, r => Assert.True(r.Unverified));
+    }
+
+    [Fact]
     public void FfmpegFeed_LatestFallback_HasStableAssetUrl()
     {
         var r = FfmpegFeed.BuildLatestFallback();
