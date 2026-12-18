@@ -15,6 +15,9 @@ public sealed record UninstallReport(
     IReadOnlyList<string> RemovedCaches,
     IReadOnlyList<string> CacheFailures);
 
+/// <summary>占用安装目录的进程(卸载前提示并强制结束)。</summary>
+public sealed record LockingProcess(int Id, string Name, string Path);
+
 /// <summary>
 /// 卸载应用内安装的工具版本:可选执行官方静默卸载命令(注册表 Quiet/UninstallString)
 /// → 删除安装目录 → 清理受管清单 → 删除对应安装包(zip/exe 与 .part)→ 可选清理工具默认缓存目录。
@@ -141,6 +144,57 @@ public sealed class ToolUninstaller
         return found;
     }
 
+    /// <summary>可执行文件位于该安装目录下的运行中进程(32/64 位或无权限查不到主模块的跳过)。</summary>
+    public static IReadOnlyList<LockingProcess> FindProcessesUsing(string root)
+    {
+        var prefix = Path.GetFullPath(root).TrimEnd('\\') + "\\";
+        var list = new List<LockingProcess>();
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                var fileName = p.MainModule?.FileName;
+                if (fileName is not null
+                    && fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    list.Add(new LockingProcess(p.Id, p.ProcessName, fileName));
+                }
+            }
+            catch (Exception)
+            {
+                // 无权限/位数不同:无法判定,交给删除失败路径兜底
+            }
+            finally
+            {
+                p.Dispose();
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>强制结束占用进程(连子进程树);返回成功结束的个数,失败的不阻断后续删除。</summary>
+    public static int KillProcesses(IEnumerable<LockingProcess> procs)
+    {
+        var killed = 0;
+        foreach (var lp in procs)
+        {
+            try
+            {
+                using var p = Process.GetProcessById(lp.Id);
+                p.Kill(entireProcessTree: true);
+                p.WaitForExit(5000);
+                killed++;
+            }
+            catch (Exception)
+            {
+                // 已自行退出或无权限
+            }
+        }
+
+        return killed;
+    }
+
     /// <summary>执行卸载。silentUninstallCommand 为注册表中的官方卸载命令(可为 null,直接删目录)。</summary>
     public UninstallReport Uninstall(
         ToolSpec spec, string root, bool cleanCache,
@@ -164,7 +218,24 @@ public sealed class ToolUninstaller
         if (Directory.Exists(full))
         {
             freed += DirSize(full);
-            Directory.Delete(full, recursive: true);
+            // 强杀进程后文件句柄释放有延迟,重试几次再报错
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(full, recursive: true);
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 5)
+                {
+                    System.Threading.Thread.Sleep(400 * attempt);
+                }
+            }
+
+            if (Directory.Exists(full))
+            {
+                throw new InstallException($"目录仍被占用,删除失败:{full}");
+            }
         }
 
         foreach (var manifestPath in ManifestPaths())

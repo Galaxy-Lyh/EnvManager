@@ -438,6 +438,9 @@ public partial class VersionsViewModel : ObservableObject
         var root = row.V.Root;
         var rootNorm = PathParser.NormalizeForCompare(root);
 
+        // 占用该目录的运行中进程(如 java.exe/nginx.exe)——卸载时强制结束
+        var blockers = await Task.Run(() => ToolUninstaller.FindProcessesUsing(root));
+
         // 其它已装版本(列表按版本降序);有则卸载后自动切换过去,没有则直接清环境变量
         var others = group.Versions
             .Where(r => !ReferenceEquals(r, row) && PathParser.NormalizeForCompare(r.Root) != rootNorm)
@@ -484,6 +487,13 @@ public partial class VersionsViewModel : ObservableObject
             sections.Add(new ConfirmDialog.Section("", hint, false));
         }
 
+        if (blockers.Count > 0)
+        {
+            sections.Add(new ConfirmDialog.Section(UiResources.T("unLblBusy"),
+                string.Join("\n", blockers.Select(b => $"{b.Name} (PID {b.Id})")), true));
+            sections.Add(new ConfirmDialog.Section("", UiResources.T("unKillHint"), false));
+        }
+
         sections.Add(new ConfirmDialog.Section(UiResources.T("unLblDir"), root, true));
         sections.AddRange(EnvPreviewSections(changes));
 
@@ -518,6 +528,12 @@ public partial class VersionsViewModel : ObservableObject
         _uninstallBusy = true;
         try
         {
+            // 先强杀占用进程再动文件,否则 Windows 文件锁会让目录删不掉
+            if (blockers.Count > 0)
+            {
+                await Task.Run(() => ToolUninstaller.KillProcesses(blockers));
+            }
+
             // 先落环境事务(历史页可撤销),再删文件,避免 PATH 悬空指向已删目录
             if (changes.Count > 0)
             {

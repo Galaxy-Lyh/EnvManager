@@ -173,6 +173,16 @@ public class ToolUninstallerTests : IDisposable
     }
 
     [Fact]
+    public void FindProcessesUsing_EmptyForIdleDir_AndSkipsSelf()
+    {
+        // 空临时目录没有进程在其中运行;测试宿主进程自身也不应被误报
+        var blockers = ToolUninstaller.FindProcessesUsing(_tmp);
+        Assert.Empty(blockers);
+        Assert.DoesNotContain(blockers, b => b.Id == System.Environment.ProcessId);
+        Assert.Equal(0, ToolUninstaller.KillProcesses(blockers));
+    }
+
+    [Fact]
     public void SplitCommand_HandlesQuotedAndBareForms()
     {
         var (exe, args) = ToolUninstaller.SplitCommand(@"""C:\Program Files\Git\unins000.exe"" /SILENT");

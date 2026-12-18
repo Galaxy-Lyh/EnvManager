@@ -207,6 +207,8 @@
     <sys:String x:Key="unTitle">Uninstall {0} {1}?</sys:String>
     <sys:String x:Key="unOk">Uninstall</sys:String>
     <sys:String x:Key="unLblDir">Install directory</sys:String>
+    <sys:String x:Key="unLblBusy">Programs using this directory</sys:String>
+    <sys:String x:Key="unKillHint">Uninstalling force-kills the programs above; unsaved data may be lost</sys:String>
     <sys:String x:Key="unLblPackages">Installer packages to delete</sys:String>
     <sys:String x:Key="unLblCache">Cache directories to clean</sys:String>
     <sys:String x:Key="unLblVar">Variable {0}</sys:String>
