@@ -93,6 +93,14 @@
     <sys:String x:Key="svRestartOk">Restart service</sys:String>
     <sys:String x:Key="svStillPending">The service is still processing; status refreshed to the real state</sys:String>
     <sys:String x:Key="svOpFailed">Service operation failed</sys:String>
+    <sys:String x:Key="caTitle">Common Software</sys:String>
+    <sys:String x:Key="caDesc">Only detects installation status and links to official download pages; installing and version management are handled by official installers</sys:String>
+    <sys:String x:Key="caRefresh">Re-detect</sys:String>
+    <sys:String x:Key="caLoading">Detecting…</sys:String>
+    <sys:String x:Key="caOfficialDl">Official Download</sys:String>
+    <sys:String x:Key="caInstalled">Installed</sys:String>
+    <sys:String x:Key="caNotInstalled">Not installed</sys:String>
+    <sys:String x:Key="caInstalledNoPath">Installed (path not located)</sys:String>
 
     <sys:String x:Key="ptTitle">Path Manager</sys:String>
     <sys:String x:Key="ptDesc">PATH health check &amp; draft editing: diagnose (system → user), edit in memory, preview full diff before save</sys:String>

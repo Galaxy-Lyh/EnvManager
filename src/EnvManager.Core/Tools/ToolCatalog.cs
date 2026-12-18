@@ -19,6 +19,8 @@ public sealed record ToolSpec
     public required string VersionPattern { get; init; }
     /// <summary>常见安装根目录下扫描安装版本的模式(目录,含 * 通配)。</summary>
     public required string[] ScanPatterns { get; init; }
+    /// <summary>exe 安装器静默参数模板(占位符 {dir}=受管安装根);null 用 Inno Setup 默认参数。</summary>
+    public string[]? SilentInstallArgs { get; init; }
 
     public string ExePath(string root) => root.TrimEnd('\\') + "\\" + ExeRelPath;
 
@@ -58,6 +60,40 @@ public static class ToolCatalog
             ExeName = "node.exe", ExeRelPath = "node.exe",
             VersionArg = "--version", VersionPattern = @"v(\d+\.\d+\.\d+[\w.\-]*)",
             ScanPatterns = [@"nodejs", @"node\*"],
+        },
+        new ToolSpec
+        {
+            Key = "go", Name = "Go", HomeVar = "GOROOT",
+            ExeName = "go.exe", ExeRelPath = @"bin\go.exe",
+            VersionArg = "version", VersionPattern = @"go version go(\S+)",
+            ScanPatterns = [@"Go", @"golang\*", @"go\*"],
+        },
+        new ToolSpec
+        {
+            Key = "python", Name = "Python", HomeVar = "PYTHON_HOME",
+            ExeName = "python.exe", ExeRelPath = "python.exe",
+            VersionArg = "--version", VersionPattern = @"Python (\S+)",
+            ScanPatterns = [@"Python\Python3*", @"Python3*", @"python\*"],
+            SilentInstallArgs =
+            [
+                "/quiet", "InstallAllUsers=0", "PrependPath=0", "Include_launcher=0",
+                "Include_test=0", "Include_pip=1", "AssociateFiles=0", "Shortcuts=0",
+                "SimpleInstall=1", "TargetDir={dir}",
+            ],
+        },
+        new ToolSpec
+        {
+            Key = "gradle", Name = "Gradle", HomeVar = "GRADLE_HOME",
+            ExeName = "gradle.bat", ExeRelPath = @"bin\gradle.bat",
+            VersionArg = "--version", VersionPattern = @"Gradle (\d[\w.]*)",
+            ScanPatterns = [@"gradle\*", @"Gradle\*"],
+        },
+        new ToolSpec
+        {
+            Key = "nginx", Name = "Nginx", HomeVar = "NGINX_HOME",
+            ExeName = "nginx.exe", ExeRelPath = "nginx.exe",
+            VersionArg = "-v", VersionPattern = @"nginx version: nginx/(\S+)",
+            ScanPatterns = [@"nginx*", @"Nginx\*"],
         },
     ];
 

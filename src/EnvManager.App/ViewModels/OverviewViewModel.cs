@@ -50,6 +50,18 @@ public partial class OverviewViewModel : ObservableObject
     [ObservableProperty]
     private string _ffmpegVersion = "…";
 
+    [ObservableProperty]
+    private string _goVersion = "…";
+
+    [ObservableProperty]
+    private string _pythonVersion = "…";
+
+    [ObservableProperty]
+    private string _gradleVersion = "…";
+
+    [ObservableProperty]
+    private string _nginxVersion = "…";
+
     public ObservableCollection<RecentTxItem> Recent { get; } = [];
 
     public bool HasNoRecent => Recent.Count == 0;
@@ -127,6 +139,10 @@ public partial class OverviewViewModel : ObservableObject
             GitVersion = VersionText(results, "git");
             MySqlVersion = VersionText(results, "mysql");
             FfmpegVersion = VersionText(results, "ffmpeg");
+            GoVersion = VersionText(results, "go");
+            PythonVersion = VersionText(results, "python");
+            GradleVersion = VersionText(results, "gradle");
+            NginxVersion = VersionText(results, "nginx");
         }
         catch (OperationCanceledException)
         {

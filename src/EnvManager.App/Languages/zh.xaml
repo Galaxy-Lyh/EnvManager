@@ -93,6 +93,14 @@
     <sys:String x:Key="svRestartOk">重启服务</sys:String>
     <sys:String x:Key="svStillPending">服务仍在处理请求,已按实际状态刷新</sys:String>
     <sys:String x:Key="svOpFailed">服务操作失败</sys:String>
+    <sys:String x:Key="caTitle">常用软件</sys:String>
+    <sys:String x:Key="caDesc">仅检测是否已安装并提供官方下载页入口;安装过程与版本管理由官方安装器负责</sys:String>
+    <sys:String x:Key="caRefresh">重新检测</sys:String>
+    <sys:String x:Key="caLoading">检测中…</sys:String>
+    <sys:String x:Key="caOfficialDl">官方下载</sys:String>
+    <sys:String x:Key="caInstalled">已安装</sys:String>
+    <sys:String x:Key="caNotInstalled">未安装</sys:String>
+    <sys:String x:Key="caInstalledNoPath">已安装(未定位到目录)</sys:String>
 
     <sys:String x:Key="ptTitle">Path 管理</sys:String>
     <sys:String x:Key="ptDesc">PATH 条目体检与草稿编辑:先诊断(系统→用户顺序),再编辑,保存前预览完整差异</sys:String>

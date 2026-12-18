@@ -79,9 +79,6 @@ public static class ToolDetectors
         new SimpleToolDetector("git", "Git", "git.exe", "--version",
             new Regex(@"git version (\S+)", RegexOptions.Compiled),
             [@"Git\cmd\git.exe", @"Git\bin\git.exe"]),
-        new SimpleToolDetector("vscode", "VS Code", "code.cmd", "--version",
-            new Regex(@"^(\d+\.\d+\.\d+)", RegexOptions.Compiled | RegexOptions.Multiline),
-            [@"Microsoft VS Code\bin\code.cmd", @"VS Code\bin\code.cmd"]),
         new SimpleToolDetector("mysql", "MySQL", "mysql.exe", "--version",
             // 旧版输出含 "Distrib 5.7.44",8.x/9.x 只有 "Ver 8.4.10 for Win64",两种都取版本号
             new Regex(@"(?:.*Distrib(?:ute)?|.*?Ver)\s+(\d[\w.]*)", RegexOptions.Compiled),
@@ -89,5 +86,17 @@ public static class ToolDetectors
         new SimpleToolDetector("ffmpeg", "FFmpeg", "ffmpeg.exe", "-version",
             new Regex(@"ffmpeg version (\S+)", RegexOptions.Compiled),
             [@"FFmpeg*\bin\ffmpeg.exe", @"ffmpeg\ffmpeg-*\bin\ffmpeg.exe"]),
+        new SimpleToolDetector("go", "Go", "go.exe", "version",
+            new Regex(@"go version go(\S+)", RegexOptions.Compiled),
+            [@"Go\bin\go.exe", @"golang\*\bin\go.exe", @"go\*\bin\go.exe"]),
+        new SimpleToolDetector("python", "Python", "python.exe", "--version",
+            new Regex(@"Python (\S+)", RegexOptions.Compiled),
+            [@"Python3*\python.exe", @"Python\Python3*\python.exe", @"python\*\python.exe"]),
+        new SimpleToolDetector("gradle", "Gradle", "gradle.bat", "--version",
+            new Regex(@"Gradle (\d[\w.]*)", RegexOptions.Compiled),
+            [@"gradle\*\bin\gradle.bat", @"Gradle\bin\gradle.bat", @"gradle\bin\gradle.bat"]),
+        new SimpleToolDetector("nginx", "Nginx", "nginx.exe", "-v",
+            new Regex(@"nginx version: nginx/(\S+)", RegexOptions.Compiled),
+            [@"nginx*\nginx.exe", @"Nginx\*\nginx.exe"]),
     ];
 }

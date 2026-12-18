@@ -59,7 +59,7 @@
             </UniformGrid>
 
             <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource ovTools}" Margin="0,22,0,10"/>
-            <UniformGrid Columns="3">
+            <UniformGrid Columns="5">
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="18"
@@ -122,6 +122,50 @@
                         <StackPanel Margin="12,0,0,0">
                             <TextBlock Text="FFmpeg" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock Text="{Binding FfmpegVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Go" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding GoVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEC67;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Python" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding PythonVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Gradle" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding GradleVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="12,0,0,0">
+                            <TextBlock Text="Nginx" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding NginxVersion}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
                                        FontFamily="Consolas" Foreground="{DynamicResource TextBrush}"/>
                         </StackPanel>
                     </StackPanel>

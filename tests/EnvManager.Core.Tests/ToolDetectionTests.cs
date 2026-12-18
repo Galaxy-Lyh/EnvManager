@@ -210,7 +210,7 @@ public class ToolDetectionTests
     {
         var ctx = Ctx([], [], new FakeFs([], []), new FakeRunner(new()));
         var all = new ToolDetectionService().DetectAll(ctx);
-        Assert.Equal(["java", "maven", "node", "git", "vscode", "mysql", "ffmpeg"],
+        Assert.Equal(["java", "maven", "node", "git", "mysql", "ffmpeg", "go", "python", "gradle", "nginx"],
             all.Select(t => t.Key).ToList());
         Assert.All(all, t => Assert.Equal(ToolStatus.NotInstalled, t.Status));
     }

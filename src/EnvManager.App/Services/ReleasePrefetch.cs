@@ -14,7 +14,8 @@ namespace EnvManager.App.Services;
 /// 下载安装对话框打开时直接吃缓存秒开;缓存 30 分钟,过期或换源后后台重取。</summary>
 public static class ReleasePrefetch
 {
-    public static readonly string[] AllTools = ["java", "maven", "node", "git", "mysql", "ffmpeg"];
+    public static readonly string[] AllTools =
+        ["java", "maven", "node", "go", "python", "gradle", "nginx", "git", "mysql", "ffmpeg"];
 
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(30);
     private static readonly HttpClient Http = CreateHttp();
@@ -94,7 +95,8 @@ public static class ReleasePrefetch
             var s = SettingsStore.Load();
             var list = (await Service.GetReleasesAsync(
                 key, s.NodeMirrorBase, s.MavenMirrorBase,
-                CancellationToken.None, s.JavaCnMirror).ConfigureAwait(false)).ToList();
+                CancellationToken.None, s.JavaCnMirror,
+                s.CnMirrorTools.Contains(key)).ConfigureAwait(false)).ToList();
             lock (Gate)
             {
                 Cache[key] = (list, DateTimeOffset.UtcNow);

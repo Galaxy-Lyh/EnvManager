@@ -588,3 +588,205 @@ public static class MySqlFeed
         Unverified = true,
     };
 }
+
+/// <summary>Go:go.dev 官方 JSON 元数据(含每文件 sha256);国内回退 golang.google.cn。</summary>
+public static class GoFeed
+{
+    public const string OfficialListUrl = "https://go.dev/dl/?mode=json";
+    public const string CnListUrl = "https://golang.google.cn/dl/?mode=json";
+    public const string OfficialBase = "https://dl.google.com/go/";
+    public const string CnBase = "https://golang.google.cn/dl/";
+
+    public static List<RemoteRelease> Parse(string json, bool cnMirror = false)
+    {
+        var list = new List<RemoteRelease>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return list;
+        }
+
+        foreach (var rel in doc.RootElement.EnumerateArray())
+        {
+            // stable 缺省视为 false(rc/beta 不带 stable:true)
+            if (rel.TryGetProperty("stable", out var st) && st.ValueKind != JsonValueKind.True)
+            {
+                continue;
+            }
+
+            var version = AdoptiumFeed.GetString(rel, "version");
+            if (version is null || !version.StartsWith("go", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!rel.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var f in files.EnumerateArray())
+            {
+                var name = AdoptiumFeed.GetString(f, "filename");
+                if (name is null || !name.EndsWith(".windows-amd64.zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                list.Add(new RemoteRelease
+                {
+                    ToolKey = "go",
+                    Version = version[2..],
+                    Url = (cnMirror ? CnBase : OfficialBase) + name,
+                    FileName = name,
+                    SizeBytes = f.TryGetProperty("size", out var s) && s.TryGetInt64(out var sv) ? sv : null,
+                    Sha256Hex = AdoptiumFeed.GetString(f, "sha256")?.ToLowerInvariant(),
+                });
+            }
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(15).ToList();
+    }
+}
+
+/// <summary>Gradle:services.gradle.org/versions/all JSON;checksumUrl 为裸 sha256 文本;国内镜像腾讯云。</summary>
+public static class GradleFeed
+{
+    public const string AllUrl = "https://services.gradle.org/versions/all";
+    public const string OfficialBase = "https://services.gradle.org/distributions/";
+    public const string CnBase = "https://mirrors.cloud.tencent.com/gradle/";
+
+    private static readonly System.Text.RegularExpressions.Regex VerRx = new(
+        @"^\d+\.\d+(\.\d+)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public static List<RemoteRelease> Parse(string json, bool cnMirror = false)
+    {
+        var list = new List<RemoteRelease>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return list;
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in doc.RootElement.EnumerateArray())
+        {
+            // 正式版:rcFor/milestoneFor 为空字符串(非缺失),snapshot/broken 为 false
+            if (IsTrue(v, "snapshot") || IsTrue(v, "broken")
+                || !string.IsNullOrEmpty(AdoptiumFeed.GetString(v, "rcFor"))
+                || !string.IsNullOrEmpty(AdoptiumFeed.GetString(v, "milestoneFor")))
+            {
+                continue;
+            }
+
+            var version = AdoptiumFeed.GetString(v, "version");
+            if (version is null || !VerRx.IsMatch(version) || !seen.Add(version))
+            {
+                continue;
+            }
+
+            var name = $"gradle-{version}-bin.zip";
+            list.Add(new RemoteRelease
+            {
+                ToolKey = "gradle",
+                Version = version,
+                Url = (cnMirror ? CnBase : OfficialBase) + name,
+                FileName = name,
+                SizeBytes = v.TryGetProperty("downloadSize", out var s) && s.TryGetInt64(out var sv) ? sv : null,
+                ChecksumUrl = $"{OfficialBase}{name}.sha256",
+                ChecksumFileName = null,
+                ChecksumAlgo = "sha256",
+            });
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(25).ToList();
+
+        static bool IsTrue(JsonElement e, string prop) =>
+            e.TryGetProperty(prop, out var p) && p.ValueKind == JsonValueKind.True;
+    }
+}
+
+/// <summary>Nginx:官方下载页 HTML 里的 nginx-X.Y.Z.zip 链接(无机器可读哈希,跳过校验)。</summary>
+public static class NginxFeed
+{
+    public const string ListUrl = "https://nginx.org/en/download.html";
+    public const string Base = "https://nginx.org/download/";
+
+    private static readonly System.Text.RegularExpressions.Regex ZipRx = new(
+        @"href=""[^""]*nginx-(\d+\.\d+\.\d+)\.zip""",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public static List<RemoteRelease> Parse(string html)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<RemoteRelease>();
+        foreach (System.Text.RegularExpressions.Match m in ZipRx.Matches(html))
+        {
+            var version = m.Groups[1].Value;
+            if (!seen.Add(version))
+            {
+                continue;
+            }
+
+            list.Add(new RemoteRelease
+            {
+                ToolKey = "nginx",
+                Version = version,
+                Url = $"{Base}nginx-{version}.zip",
+                FileName = $"nginx-{version}.zip",
+                Unverified = true,
+            });
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(12).ToList();
+    }
+}
+
+/// <summary>Python:官方 FTP 目录列表(HTML)取正式版目录,安装器 exe 静默装到受管目录;国内镜像华为云。</summary>
+public static class PythonFeed
+{
+    public const string OfficialListUrl = "https://www.python.org/ftp/python/";
+    public const string CnListUrl = "https://mirrors.huaweicloud.com/python/";
+    public const string OfficialBase = "https://www.python.org/ftp/python/";
+    public const string CnBase = "https://mirrors.huaweicloud.com/python/";
+
+    private static readonly System.Text.RegularExpressions.Regex DirRx = new(
+        @"href=""(\d+\.\d+\.\d+)/""",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public static List<RemoteRelease> Parse(string html, bool cnMirror, string pythonToolsRoot)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<RemoteRelease>();
+        foreach (System.Text.RegularExpressions.Match m in DirRx.Matches(html))
+        {
+            var version = m.Groups[1].Value;
+            var parts = version.Split('.');
+            // 3.8 以前的无 amd64 安装器约定差异大;3.14+ 未发布时也不误收
+            if (!seen.Add(version)
+                || parts.Length != 3
+                || int.TryParse(parts[0], out var major) is false || major < 3
+                || int.TryParse(parts[1], out var minor) is false || minor < 8)
+            {
+                continue;
+            }
+
+            var name = $"python-{version}-amd64.exe";
+            list.Add(new RemoteRelease
+            {
+                ToolKey = "python",
+                Version = version,
+                Url = $"{(cnMirror ? CnBase : OfficialBase)}{version}/{name}",
+                FileName = name,
+                Unverified = true,
+                SilentInstallRoot = System.IO.Path.Combine(pythonToolsRoot, version),
+            });
+        }
+
+        list.Sort((a, b) => ReleaseService.CompareSemverDesc(a.Version, b.Version));
+        return list.Take(20).ToList();
+    }
+}

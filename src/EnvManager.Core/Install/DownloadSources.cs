@@ -62,6 +62,12 @@ public static class DownloadSources
             (MavenOfficialBase, [MavenCnBase, MavenArchiveBase]),
             (MavenCnBase, [MavenOfficialBase, MavenArchiveBase]),
             (MavenArchiveBase, [MavenOfficialBase, MavenCnBase]),
+            (GoFeed.OfficialBase, [GoFeed.CnBase]),
+            (GoFeed.CnBase, [GoFeed.OfficialBase]),
+            (GradleFeed.OfficialBase, [GradleFeed.CnBase]),
+            (GradleFeed.CnBase, [GradleFeed.OfficialBase]),
+            (PythonFeed.OfficialBase, [PythonFeed.CnBase, "https://registry.npmmirror.com/-/binary/python/"]),
+            (PythonFeed.CnBase, [PythonFeed.OfficialBase, "https://registry.npmmirror.com/-/binary/python/"]),
         })
         {
             if (primaryUrl.StartsWith(official, StringComparison.OrdinalIgnoreCase))

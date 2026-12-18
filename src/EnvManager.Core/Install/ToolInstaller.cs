@@ -125,7 +125,9 @@ public sealed class ToolInstaller
                 var text = await GetChecksumTextSafeAsync(release.ChecksumUrl, ct).ConfigureAwait(false);
                 expected = algo == "sha512"
                     ? MavenFeed.ParseSha512(text)
-                    : NodeFeed.ParseShasums(text, release.ChecksumFileName ?? release.FileName);
+                    : release.ChecksumFileName is null
+                        ? ParseBareSha256(text)
+                        : NodeFeed.ParseShasums(text, release.ChecksumFileName);
             }
 
             if (expected is null && !release.Unverified)
@@ -252,7 +254,21 @@ public sealed class ToolInstaller
         }
 
         progress.Report(new InstallProgress(InstallStage.Finalizing, 0, null, null));
-        var psi = new ProcessStartInfo(exePath, "/VERYSILENT /NORESTART /SP- /NOCANCEL")
+        // Git(Inno)默认参数;Python 等按 ToolSpec.SilentInstallArgs 模板({dir}=安装根)构造
+        string args;
+        if (spec.SilentInstallArgs is null)
+        {
+            args = "/VERYSILENT /NORESTART /SP- /NOCANCEL";
+        }
+        else
+        {
+            args = string.Join(" ", spec.SilentInstallArgs.Select(a =>
+                a.Contains("{dir}", StringComparison.Ordinal)
+                    ? "\"" + a.Replace("{dir}", release.SilentInstallRoot!) + "\""
+                    : a));
+        }
+
+        var psi = new ProcessStartInfo(exePath, args)
         {
             UseShellExecute = false,
         };
@@ -283,7 +299,8 @@ public sealed class ToolInstaller
         }
 
         ct.ThrowIfCancellationRequested();
-        if (p.ExitCode != 0)
+        // 3010 = 安装成功但需重启(Python 安装器常见)
+        if (p.ExitCode != 0 && p.ExitCode != 3010)
         {
             throw new InstallException($"安装程序退出码 {p.ExitCode}");
         }
@@ -307,6 +324,20 @@ public sealed class ToolInstaller
         manifest.Save(ManifestPath);
         progress.Report(new InstallProgress(InstallStage.Done, 0, null, null));
         return entry;
+    }
+
+    /// <summary>裸 sha256 文本(Gradle .sha256 文件):取首个 64 位十六进制 token。</summary>
+    public static string? ParseBareSha256(string text)
+    {
+        foreach (var token in text.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(token, "^[0-9a-fA-F]{64}$"))
+            {
+                return token.ToLowerInvariant();
+            }
+        }
+
+        return null;
     }
 
     /// <summary>移除受管版本(仅限受管目录之内,含旧 ProgramData 根),同步更新对应清单。</summary>

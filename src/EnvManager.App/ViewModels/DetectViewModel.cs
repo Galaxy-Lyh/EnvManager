@@ -34,6 +34,10 @@ public partial class DetectViewModel : ObservableObject
 
     public ObservableCollection<ToolCard> Tools { get; } = [];
     public ObservableCollection<ServiceCard> Services { get; } = [];
+    public ObservableCollection<CommonAppCard> CommonApps { get; } = [];
+
+    [ObservableProperty]
+    private bool _commonLoading;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDetecting))]
@@ -54,6 +58,7 @@ public partial class DetectViewModel : ObservableObject
         UiResources.LanguageChanged += RebuildCards;
         _ = RunAsync();
         _ = LoadServicesAsync();
+        _ = LoadCommonAsync();
     }
 
     public bool HasWarning => !string.IsNullOrEmpty(Warning);
@@ -116,6 +121,31 @@ public partial class DetectViewModel : ObservableObject
 
     [RelayCommand]
     private Task RefreshServicesAsync() => LoadServicesAsync();
+
+    [RelayCommand]
+    private Task RefreshCommonAsync() => LoadCommonAsync();
+
+    private async Task LoadCommonAsync()
+    {
+        CommonLoading = true;
+        try
+        {
+            var list = await Task.Run(CommonSoftwareProbe.Detect);
+            CommonApps.Clear();
+            foreach (var info in list)
+            {
+                CommonApps.Add(new CommonAppCard(info));
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "常用软件检测失败");
+        }
+        finally
+        {
+            CommonLoading = false;
+        }
+    }
 
     private async Task LoadServicesAsync()
     {
@@ -411,4 +441,41 @@ public sealed partial class ServiceCard : ObservableObject
 
     [RelayCommand]
     private Task Restart() => RestartRequested?.Invoke(this) ?? Task.CompletedTask;
+}
+
+/// <summary>常用软件卡片:仅检测安装状态,未安装时按钮跳官方下载页(不代装、不切版本)。</summary>
+public sealed partial class CommonAppCard : ObservableObject
+{
+    public CommonAppCard(CommonSoftwareInfo info)
+    {
+        Info = info;
+        Name = info.Name;
+        Glyph = info.Glyph;
+        Installed = info.Installed;
+        PathText = info.Installed
+            ? info.InstallPath ?? UiResources.T("caInstalledNoPath")
+            : UiResources.T("caNotInstalled");
+    }
+
+    public CommonSoftwareInfo Info { get; }
+    public string Name { get; }
+    public string Glyph { get; }
+    public bool Installed { get; }
+    public string PathText { get; }
+
+    [RelayCommand]
+    private void OpenOfficial()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Info.DownloadUrl)
+            {
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "打开官方下载页失败:{Url}", Info.DownloadUrl);
+        }
+    }
 }

@@ -18,7 +18,7 @@ public sealed class ReleaseService
 
     public async Task<IReadOnlyList<RemoteRelease>> GetReleasesAsync(
         string toolKey, string? nodeMirrorBase, string? mavenMirrorBase, CancellationToken ct,
-        bool javaCnMirror = false)
+        bool javaCnMirror = false, bool cnMirror = false)
     {
         switch (toolKey)
         {
@@ -228,6 +228,91 @@ public sealed class ReleaseService
 
                 found.Sort((a, b) => CompareSemverDesc(a.Version, b.Version));
                 return found;
+            }
+            case "go":
+            {
+                // go.dev 元数据(含 sha256)→ 国内 golang.google.cn 回退;cnMirror 时下载也走国内基址
+                foreach (var meta in new[] { GoFeed.OfficialListUrl, GoFeed.CnListUrl })
+                {
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var json = await _http.GetStringAsync(meta, linked.Token).ConfigureAwait(false);
+                        var list = GoFeed.Parse(json, cnMirror);
+                        if (list.Count > 0)
+                        {
+                            return list;
+                        }
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        // 尝试下一个源
+                    }
+                }
+
+                throw new HttpRequestException("Go 版本源暂不可达(官方与国内镜像均超时)");
+            }
+            case "gradle":
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked.CancelAfter(MetaTimeout);
+                var json = await _http.GetStringAsync(GradleFeed.AllUrl, linked.Token).ConfigureAwait(false);
+                var list = GradleFeed.Parse(json, cnMirror);
+                if (list.Count == 0)
+                {
+                    throw new HttpRequestException("Gradle 版本源返回空列表");
+                }
+
+                return list;
+            }
+            case "nginx":
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                linked.CancelAfter(MetaTimeout);
+                var html = await _http.GetStringAsync(NginxFeed.ListUrl, linked.Token).ConfigureAwait(false);
+                var list = NginxFeed.Parse(html);
+                if (list.Count == 0)
+                {
+                    throw new HttpRequestException("Nginx 下载页解析为空");
+                }
+
+                return list;
+            }
+            case "python":
+            {
+                // 官方 FTP 目录列表 → 华为云镜像回退;安装器 exe 静默装到受管目录
+                var toolsRoot = System.IO.Path.Combine(
+                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles),
+                    "EnvManager", "Tools");
+                foreach (var meta in new[] { PythonFeed.OfficialListUrl, PythonFeed.CnListUrl })
+                {
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        linked.CancelAfter(MetaTimeout);
+                        var html = await _http.GetStringAsync(meta, linked.Token).ConfigureAwait(false);
+                        var list = PythonFeed.Parse(html, cnMirror, toolsRoot + "\\python");
+                        if (list.Count > 0)
+                        {
+                            return list;
+                        }
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        // 尝试下一个源
+                    }
+                }
+
+                throw new HttpRequestException("Python 版本源暂不可达(官方与华为云镜像均超时)");
             }
             default:
                 return [];

@@ -48,4 +48,42 @@ public class LiveFeedSmokeTests
         var sha = await Http.GetStringAsync(releases[0].ChecksumUrl!);
         Assert.False(string.IsNullOrEmpty(MavenFeed.ParseSha512(sha)));
     }
+
+    [Fact]
+    public async Task Go_Live_Parse()
+    {
+        var json = await Http.GetStringAsync(GoFeed.OfficialListUrl);
+        var releases = GoFeed.Parse(json);
+        Assert.NotEmpty(releases);
+        Assert.Contains("windows-amd64.zip", releases[0].FileName);
+        Assert.False(string.IsNullOrEmpty(releases[0].Sha256Hex));
+    }
+
+    [Fact]
+    public async Task Gradle_Live_Parse_And_Sha256()
+    {
+        var json = await Http.GetStringAsync(GradleFeed.AllUrl);
+        var releases = GradleFeed.Parse(json);
+        Assert.NotEmpty(releases);
+        var sha = await Http.GetStringAsync(releases[0].ChecksumUrl!);
+        Assert.False(string.IsNullOrEmpty(ToolInstaller.ParseBareSha256(sha)));
+    }
+
+    [Fact]
+    public async Task Nginx_Live_Parse()
+    {
+        var html = await Http.GetStringAsync(NginxFeed.ListUrl);
+        var releases = NginxFeed.Parse(html);
+        Assert.NotEmpty(releases);
+        Assert.StartsWith("1.", releases[0].Version);
+    }
+
+    [Fact]
+    public async Task Python_Live_Parse()
+    {
+        var html = await Http.GetStringAsync(PythonFeed.OfficialListUrl);
+        var releases = PythonFeed.Parse(html, false, @"C:\x\python");
+        Assert.NotEmpty(releases);
+        Assert.EndsWith("-amd64.exe", releases[0].FileName);
+    }
 }

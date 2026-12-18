@@ -410,6 +410,7 @@ public partial class VersionsViewModel : ObservableObject
             "node" => string.IsNullOrWhiteSpace(s.NodeMirrorBase) ? 0 : 1,
             "maven" => string.IsNullOrWhiteSpace(s.MavenMirrorBase) ? 0 : 1,
             "java" => s.JavaCnMirror ? 1 : 0,
+            "go" or "gradle" or "python" => s.CnMirrorTools.Contains(toolKey) ? 1 : 0,
             _ => 0,
         };
     }

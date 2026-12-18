@@ -21,6 +21,9 @@ public sealed class AppSettings
     /// <summary>Java(Temurin)优先使用 GitHub Release 加速代理(Temurin 无官方国内镜像)。</summary>
     public bool JavaCnMirror { get; set; }
 
+    /// <summary>选择"国内镜像"作为下载源的工具 key 列表(go/gradle/python 等)。</summary>
+    public List<string> CnMirrorTools { get; set; } = [];
+
     /// <summary>.NET 运行库下载优先使用华为云镜像。</summary>
     public bool DotNetCnMirror { get; set; }
 

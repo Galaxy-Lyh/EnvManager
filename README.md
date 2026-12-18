@@ -1,8 +1,8 @@
-# EnvManager · 系统环境管理器
+﻿# EnvManager · 系统环境管理器
 
 Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编辑、Java/Maven/Node/Git/MySQL/FFmpeg 多版本管理与下载安装、.NET/VC++/DirectX 运行库、MySQL 服务、全局下载中心**,全部带事务快照,改错了可以一键撤销。
 
-![version](https://img.shields.io/badge/version-1.0.8-blue)
+![version](https://img.shields.io/badge/version-1.0.9-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -27,8 +27,8 @@ Windows 开发环境的一站式管理工具:**环境变量、PATH 体检与编�
 
 | 版本 | 文件 | 说明 |
 |------|------|------|
-| 安装包 | `EnvManager-Setup-1.0.8.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
-| 便携版 | `EnvManager-Portable-1.0.8.zip` | 解压即用,单文件 `EnvManager.exe` |
+| 安装包 | `EnvManager-Setup-1.0.9.exe` | 推荐。安装时自动检测 .NET 10 运行库,缺失则内置安装包静默补装 |
+| 便携版 | `EnvManager-Portable-1.0.9.zip` | 解压即用,单文件 `EnvManager.exe` |
 
 > 应用需要管理员权限(读写系统环境变量),启动时会弹出 UAC 确认。
 > 发行页附带 `SHA256SUMS.txt`,可自行校验下载文件完整性。
@@ -137,7 +137,7 @@ dotnet test tests/EnvManager.Core.Tests
 powershell -File scripts/publish.ps1
 
 # 生成安装包(需 Inno Setup 6)
-iscc /DMyAppVersion=1.0.8 installer/envmanager.iss
+iscc /DMyAppVersion=1.0.9 installer/envmanager.iss
 ```
 
 ## 发版流程
@@ -148,6 +148,16 @@ iscc /DMyAppVersion=1.0.8 installer/envmanager.iss
 4. 创建 GitHub Release,上传安装包、便携版 zip、`SHA256SUMS.txt`
 
 ## 更新日志
+
+### v1.0.9
+
+- ✨ **新增 4 个可管理工具:Go / Python / Gradle / Nginx**——与环境检测页其余工具同款的下载安装(官方源 + 国内镜像、断点续传、SHA256 校验)、版本管理页多版本切换、概览版本卡、启动静默预取:
+  - Go:go.dev 官方 JSON 元数据(自带 sha256),下载回退 golang.google.cn 官方中国镜像
+  - Python:官方 FTP 版本列表(华为云/npmmirror 回退),官方安装器静默装到受管目录,HOME/PATH 由事务接管
+  - Gradle:services.gradle.org 元数据 + 官方 .sha256 校验,腾讯云镜像回退
+  - Nginx:nginx.org 下载页解析,zip 解压即用
+- ✨ 环境检测页 MySQL 服务下方新增**「常用软件」**区:检测 VS Code / Visual Studio / IntelliJ IDEA / Navicat / Apifox / Postman 是否已安装(常见目录 + 卸载注册表双路),一键跳转各自官方下载页;该区只负责检测与引导,不代装、不切版本
+- 🎨 VS Code 从环境检测工具列表移至「常用软件」区
 
 ### v1.0.8
 

@@ -78,12 +78,15 @@ public partial class ToolInstallDialog : Window
             ScopeBox.Visibility = Visibility.Collapsed;
         }
 
-        if (spec.Key == "mysql")
+        if (spec.Key is "mysql" or "nginx")
         {
-            // 官方 CDN 无国内镜像,也没有可机读校验文件
+            // 官方 CDN/官网无国内镜像,也没有可机读校验文件
             MirrorLabel.Visibility = Visibility.Collapsed;
             MirrorBox.Visibility = Visibility.Collapsed;
-            MysqlHintText.Visibility = Visibility.Visible;
+            if (spec.Key == "mysql")
+            {
+                MysqlHintText.Visibility = Visibility.Visible;
+            }
         }
 
         LoadingText.Text = UiResources.T("vrReleasesLoading");
@@ -150,7 +153,7 @@ public partial class ToolInstallDialog : Window
         }
 
         var parts = version[i..].Split('.', '+', '-');
-        return _spec.Key is "maven" or "git" or "mysql" && parts.Length >= 2
+        return _spec.Key is "maven" or "git" or "mysql" or "go" or "python" or "nginx" && parts.Length >= 2
             ? parts[0] + "." + parts[1]
             : parts.Length > 0 ? parts[0] : version;
     }
@@ -232,6 +235,20 @@ public partial class ToolInstallDialog : Window
                     break;
                 case "java":
                     s.JavaCnMirror = idx == 1;
+                    break;
+                case "go" or "gradle" or "python":
+                    if (idx == 1)
+                    {
+                        if (!s.CnMirrorTools.Contains(_spec.Key))
+                        {
+                            s.CnMirrorTools.Add(_spec.Key);
+                        }
+                    }
+                    else
+                    {
+                        s.CnMirrorTools.Remove(_spec.Key);
+                    }
+
                     break;
             }
 

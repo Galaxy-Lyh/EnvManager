@@ -197,6 +197,52 @@
                 </StackPanel>
             </Border>
         </DataTemplate>
+
+        <DataTemplate x:Key="CommonAppCardTemplate">
+            <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="34" Height="34" CornerRadius="8" VerticalAlignment="Center"
+                                Background="{DynamicResource Bg3Brush}">
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding PathText}" FontSize="12" Margin="0,3,0,0"
+                                       Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                       MaxWidth="560"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border CornerRadius="8" Padding="10,3" BorderThickness="1" Margin="0,0,12,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Installed}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <TextBlock Text="{DynamicResource caInstalled}" FontSize="12"
+                                           Visibility="{Binding Installed, Converter={StaticResource Bool2Vis}}"
+                                           Foreground="{DynamicResource SuccessBrush}"/>
+                                <TextBlock Text="{DynamicResource caNotInstalled}" FontSize="12"
+                                           Visibility="{Binding Installed, Converter={StaticResource InvBool2Vis}}"
+                                           Foreground="{DynamicResource WarningBrush}"/>
+                            </Grid>
+                        </Border>
+                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource caOfficialDl}"
+                                Command="{Binding OpenOfficialCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid Margin="24,20">
@@ -248,6 +294,20 @@
                 <ItemsControl ItemsSource="{Binding Services}" ItemTemplate="{StaticResource ServiceCardTemplate}" Margin="0,10,0,0"/>
                 <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource svNone}"
                            Visibility="{Binding HasServices, Converter={StaticResource InvBool2Vis}}"/>
+
+                <!-- 常用软件:仅检测 + 跳官方下载页 -->
+                <Grid Margin="0,24,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource caTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource caDesc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource PillBtn}" Content="{DynamicResource caRefresh}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Command="{Binding RefreshCommonCommand}"/>
+                </Grid>
+                <TextBlock Text="{DynamicResource caLoading}" FontSize="12" Margin="0,10,0,0"
+                           Foreground="{DynamicResource AccentBrush}"
+                           Visibility="{Binding CommonLoading, Converter={StaticResource Bool2Vis}}"/>
+                <ItemsControl ItemsSource="{Binding CommonApps}" ItemTemplate="{StaticResource CommonAppCardTemplate}" Margin="0,10,0,0"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>
