@@ -15,7 +15,7 @@ public partial class MainWindow : Window
         // 标题=本地化名称+版本号;语言切换时同步刷新(绑定在 BAML 层不可靠,直接赋值)
         Title = vm.WindowTitle;
         UiResources.LanguageChanged += () => Dispatcher.BeginInvoke(() => Title = vm.WindowTitle);
-        // 渲染完成后做一次静默更新检查(每天最多一次,失败不打扰)
+        // 渲染后做一次静默更新检查(开关打开即每次启动都查,失败不打扰)
         ContentRendered += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm)

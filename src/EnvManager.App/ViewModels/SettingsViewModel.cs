@@ -200,24 +200,6 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>供主窗口启动时调用一次静默检查。</summary>
-    public Task CheckOnStartupAsync()
-    {
-        var settings = SettingsStore.Load();
-        if (!settings.CheckUpdateOnStart || string.IsNullOrWhiteSpace(settings.UpdateRepo))
-        {
-            return Task.CompletedTask;
-        }
-
-        // 每天最多一次
-        if (settings.LastUpdateCheckAt is { } last && (DateTimeOffset.Now - last).TotalDays < 1)
-        {
-            return Task.CompletedTask;
-        }
-
-        return CheckUpdateCoreAsync(manual: false);
-    }
-
     public string UpdateNotes => LatestRelease?.Notes ?? "";
 
     [RelayCommand]

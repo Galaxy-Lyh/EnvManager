@@ -39,12 +39,12 @@ public sealed class AppSettings
     /// <summary>更新通道:"stable"(仅正式版)或 "prerelease"(含预发布)。</summary>
     public string UpdateChannel { get; set; } = "stable";
 
-    /// <summary>启动时自动检查更新(每天最多一次,失败静默)。</summary>
+    /// <summary>启动时自动检查更新(开关打开则每次启动都查,失败静默)。</summary>
     public bool CheckUpdateOnStart { get; set; } = true;
 
     /// <summary>安装包/工具下载的自定义目录;留空使用 %ProgramData%\EnvManager\downloads。</summary>
     public string? DownloadDirectory { get; set; }
 
-    /// <summary>上次检查更新的时间,用于"每天最多一次"节流。</summary>
+    /// <summary>上次检查更新的时间(记录用,不再节流)。</summary>
     public DateTimeOffset? LastUpdateCheckAt { get; set; }
 }

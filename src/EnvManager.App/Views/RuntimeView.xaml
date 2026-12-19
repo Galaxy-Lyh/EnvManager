@@ -52,21 +52,20 @@
             </Setter>
         </Style>
 
-        <!-- 行内通用文本样式 -->
-        <Style x:Key="CellText" TargetType="TextBlock">
+        <Style x:Key="SearchBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="StatusText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="10,0,0,0"/>
-        </Style>
-        <Style x:Key="ColText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-            <Setter Property="Margin" Value="10,0,0,0"/>
-        </Style>
-        <Style x:Key="StatusText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StatusKind}" Value="ok">
                     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
@@ -74,129 +73,119 @@
                 <DataTrigger Binding="{Binding StatusKind}" Value="warn">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding StatusKind}" Value="danger">
-                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StatusDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="7"/>
+            <Setter Property="Height" Value="7"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{DynamicResource MutedBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusKind}" Value="ok">
+                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="warn">
+                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- 运行库产品行:勾选 / 名称+证据 / 架构 / 类型 / 已装 / 最新 / 阶段 / 状态 -->
-        <DataTemplate x:Key="RuntimeRowTemplate">
-            <Border Background="{DynamicResource BorderSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
+        <!-- 架构徽标:已装绿色描边,未装灰色 -->
+        <DataTemplate x:Key="ArchBadgeTemplate">
+            <Border x:Name="BadgeRoot" CornerRadius="5" Padding="7,1" Margin="6,0,0,0" BorderThickness="1"
+                    BorderBrush="{DynamicResource BorderBrush2}" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Text}" FontSize="11" FontFamily="Consolas"
+                           Foreground="{DynamicResource MutedBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Installed}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Installed}" Value="True">
+                    <Setter TargetName="BadgeRoot" Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- 运行库卡片:图标 / 名称+版本 / 架构徽标 / 状态 / 安装按钮 -->
+        <DataTemplate x:Key="RuntimeCardTemplate">
+            <Border Background="{DynamicResource BorderSoftBrush}" CornerRadius="10" Padding="14,11" Margin="0,0,0,8">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtChk"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtArch"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtKind"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtInst"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtLatest"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtPhase"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RtStatus"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <CheckBox Grid.Column="0" VerticalAlignment="Center"
-                              IsChecked="{Binding Selected}" IsEnabled="{Binding CanSelect}"/>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="2,0,8,0">
-                        <TextBlock Text="{Binding DisplayName}" FontSize="12" TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource TextBrush}" ToolTip="{Binding DisplayName}"/>
-                        <Expander FontSize="11" IsExpanded="False"
-                                  Visibility="{Binding HasEvidence, Converter={StaticResource Bool2Vis}}">
-                            <Expander.Header>
-                                <TextBlock Text="{DynamicResource rtEvidence}" FontSize="11"
-                                           Foreground="{DynamicResource MutedBrush}"/>
-                            </Expander.Header>
-                            <TextBlock Text="{Binding EvidenceText}" FontSize="11" FontFamily="Consolas"
-                                       Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        </Expander>
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Style="{StaticResource CellText}" MinWidth="34"
-                               Text="{Binding ArchText}"/>
-                    <TextBlock Grid.Column="3" Style="{StaticResource CellText}" MinWidth="64"
-                               Text="{Binding KindText}"/>
-                    <TextBlock Grid.Column="4" Style="{StaticResource CellText}" MinWidth="64"
-                               FontFamily="Consolas" Text="{Binding InstalledText}"/>
-                    <TextBlock Grid.Column="5" Style="{StaticResource CellText}" MinWidth="64"
-                               FontFamily="Consolas" Text="{Binding LatestText}"/>
-                    <TextBlock Grid.Column="6" Style="{StaticResource CellText}" MinWidth="56"
-                               Text="{Binding PhaseText}"/>
-                    <TextBlock Grid.Column="7" Style="{StaticResource StatusText}" MinWidth="72"
-                               Text="{Binding StatusText}"/>
-                </Grid>
-            </Border>
-        </DataTemplate>
 
-        <!-- 适配器行 -->
-        <DataTemplate x:Key="AdapterRowTemplate">
-            <Border Background="{DynamicResource BorderSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
-                <Grid>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{Binding Path}" FontSize="11" FontFamily="Consolas" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding Path}"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding HashText}" FontSize="11" VerticalAlignment="Center"
-                                   Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
-                        <Button Style="{StaticResource PillBtn}" Content="{DynamicResource rtAdapterRun}"
-                                Command="{Binding RunCommand}"/>
-                        <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource rtAdapterRemove}"
-                                Margin="8,0,0,0" Command="{Binding RemoveCommand}"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
-
-        <!-- 安装结果行 -->
-        <DataTemplate x:Key="ResultRowTemplate">
-            <Border Background="{DynamicResource BorderSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding ProductText}" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                        <TextBlock FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#512BD4"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Icon}" Value="vcpp">
+                                        <Setter Property="Background" Value="#2D7FF9"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="White" FontWeight="Bold">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{Binding StatusText}"/>
-                                    <Setter Property="TextWrapping" Value="Wrap"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                    <Setter Property="Text" Value=".NET"/>
+                                    <Setter Property="FontSize" Value="11"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSuccess}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                        <DataTrigger Binding="{Binding Icon}" Value="vcpp">
+                                            <Setter Property="Text" Value="++"/>
+                                            <Setter Property="FontSize" Value="17"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Border Style="{StaticResource WarnBadgeStyle}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                Visibility="{Binding HasReboot, Converter={StaticResource Bool2Vis}}">
-                            <TextBlock Style="{StaticResource WarnBadgeText}" Text="{Binding RebootText}"/>
-                        </Border>
-                        <TextBlock Text="{Binding ExitText}" FontSize="11" FontFamily="Consolas" Margin="10,1,0,0"
-                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
-                                   ToolTip="{DynamicResource rtLblExit}"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding LogPath}" FontSize="11" FontFamily="Consolas" Margin="0,3,0,0"
-                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
-                               Visibility="{Binding HasLog, Converter={StaticResource Bool2Vis}}"
-                               ToolTip="{Binding LogPath}"/>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
+                    </Border>
 
-        <!-- dxdiag 显卡行 -->
-        <DataTemplate x:Key="GpuRowTemplate">
-            <Grid Margin="0,0,0,4">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding NameText}" FontSize="12" Foreground="{DynamicResource Text2Brush}"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
-                    <TextBlock Text="{Binding DriverText}" Style="{StaticResource CellText}"
-                               FontFamily="Consolas" Margin="12,0,0,0"/>
-                    <TextBlock Text="{Binding DriverDateText}" Style="{StaticResource CellText}"
-                               FontFamily="Consolas"/>
-                    <TextBlock Text="{Binding WddmText}" Style="{StaticResource CellText}"/>
-                </StackPanel>
-            </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,10,0">
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Name}"/>
+                        <TextBlock Text="{Binding Detail}" FontSize="11" FontFamily="Consolas" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding HasDetail, Converter={StaticResource Bool2Vis}}"/>
+                    </StackPanel>
+
+                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Badges}"
+                                  ItemTemplate="{StaticResource ArchBadgeTemplate}"
+                                  Visibility="{Binding HasBadges, Converter={StaticResource Bool2Vis}}"
+                                  VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <Ellipse Style="{StaticResource StatusDot}"/>
+                        <TextBlock Style="{StaticResource StatusText}" Text="{Binding StatusText}" MinWidth="60"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="4" Style="{StaticResource GhostBtn}" Margin="14,0,0,0"
+                            Content="{Binding InstallLabel}" Command="{Binding InstallCommand}"
+                            IsEnabled="{Binding IsButtonEnabled}" Padding="14,4"
+                            Visibility="{Binding CanInstall, Converter={StaticResource Bool2Vis}}"/>
+                </Grid>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
@@ -215,10 +204,45 @@
         </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,14,0,0">
-            <TextBlock Text="{DynamicResource rtBusyDetecting}" FontSize="12" VerticalAlignment="Center"
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Width="240" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="1"
+                    CornerRadius="8" Padding="10,0" Height="32" VerticalAlignment="Center">
+                <Grid>
+                    <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                               HorizontalAlignment="Left"/>
+                    <Grid Margin="22,0,0,0">
+                        <TextBlock Text="{DynamicResource rtSearchPh}" FontSize="13"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SearchText}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBox Style="{StaticResource SearchBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Column="1" Text="{DynamicResource rtBusyDetecting}" FontSize="12"
+                       VerticalAlignment="Center" Margin="14,0,0,0"
                        Foreground="{DynamicResource AccentBrush}"
                        Visibility="{Binding IsBusy, Converter={StaticResource Bool2Vis}}"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                 <CheckBox Content="{DynamicResource rtPreferCn}" VerticalAlignment="Center" Margin="0,0,14,0"
                           Foreground="{DynamicResource MutedBrush}" FontSize="12"
                           IsChecked="{Binding PreferCnMirror}"
@@ -226,10 +250,10 @@
                 <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource rtRedetect}"
                         Margin="0,0,8,0" Command="{Binding RedetectCommand}"
                         Visibility="{Binding IsIdle, Converter={StaticResource Bool2Vis}}"/>
-                <Button Style="{StaticResource PillBtn}" Content="{DynamicResource rtInstallSelected}"
-                        Command="{Binding InstallSelectedCommand}" FontWeight="SemiBold" Padding="14,4"
+                <Button Style="{StaticResource PillBtn}" Content="{DynamicResource rtInstallAll}"
+                        Command="{Binding InstallAllCommand}" FontWeight="SemiBold" Padding="14,4"
                         Visibility="{Binding IsIdle, Converter={StaticResource Bool2Vis}}"/>
-                <Button Style="{StaticResource GhostBtn}" Content="{Binding CancelText}"
+                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource rtCancel}"
                         Command="{Binding CancelCommand}"
                         Visibility="{Binding IsBusy, Converter={StaticResource Bool2Vis}}"/>
             </StackPanel>
@@ -255,171 +279,11 @@
         </Border>
 
         <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
-            <Grid Grid.IsSharedSizeScope="True">
-                <StackPanel>
-                    <!-- .NET 分区 -->
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource rtSecDotNet}"/>
-                            <Grid Margin="12,10,12,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtChk"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtArch"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtKind"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtInst"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtLatest"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtPhase"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtStatus"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Style="{StaticResource ColText}" Text="{DynamicResource rtColName}"/>
-                                <TextBlock Grid.Column="2" Style="{StaticResource ColText}" MinWidth="34" Text="{DynamicResource rtColArch}"/>
-                                <TextBlock Grid.Column="3" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColKind}"/>
-                                <TextBlock Grid.Column="4" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColInstalled}"/>
-                                <TextBlock Grid.Column="5" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColLatest}"/>
-                                <TextBlock Grid.Column="6" Style="{StaticResource ColText}" MinWidth="56" Text="{DynamicResource rtColPhase}"/>
-                                <TextBlock Grid.Column="7" Style="{StaticResource ColText}" MinWidth="72" Text="{DynamicResource rtColStatus}"/>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding DotNetRows}" ItemTemplate="{StaticResource RuntimeRowTemplate}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Visual C++ 分区 -->
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource rtSecVCpp}"/>
-                            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource rtVcLegacyNote}"/>
-                            <Grid Margin="12,10,12,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtChk"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtArch"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtKind"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtInst"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtLatest"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtPhase"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RtStatus"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Style="{StaticResource ColText}" Text="{DynamicResource rtColName}"/>
-                                <TextBlock Grid.Column="2" Style="{StaticResource ColText}" MinWidth="34" Text="{DynamicResource rtColArch}"/>
-                                <TextBlock Grid.Column="3" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColKind}"/>
-                                <TextBlock Grid.Column="4" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColInstalled}"/>
-                                <TextBlock Grid.Column="5" Style="{StaticResource ColText}" MinWidth="64" Text="{DynamicResource rtColLatest}"/>
-                                <TextBlock Grid.Column="6" Style="{StaticResource ColText}" MinWidth="56" Text="{DynamicResource rtColPhase}"/>
-                                <TextBlock Grid.Column="7" Style="{StaticResource ColText}" MinWidth="72" Text="{DynamicResource rtColStatus}"/>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding VcRows}" ItemTemplate="{StaticResource RuntimeRowTemplate}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- DirectX 分区 -->
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource rtSecDx}"/>
-                            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="{DynamicResource rtDxLegacyNote}"/>
-                            <TextBlock Text="{DynamicResource rtDxPending}" FontSize="12" Margin="0,10,0,0"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       Visibility="{Binding DxPending, Converter={StaticResource Bool2Vis}}"/>
-                            <TextBlock Text="{DynamicResource rtDxCannotVerify}" FontSize="12" Margin="0,10,0,0"
-                                       Foreground="{DynamicResource WarningBrush}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding DxPending}" Value="False"/>
-                                                    <Condition Binding="{Binding HasDxInfo}" Value="False"/>
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <Grid Margin="0,10,0,0" Visibility="{Binding HasDxInfo, Converter={StaticResource Bool2Vis}}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource rtDxOs}" FontSize="12"
-                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,4"/>
-                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DxOsText}" FontSize="12"
-                                           Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource rtDxDirectX}" FontSize="12"
-                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,4"/>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DirectXVersionText}" FontSize="12"
-                                           Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,4"/>
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource rtDxDxDiag}" FontSize="12"
-                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,4"/>
-                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DxDiagVersionText}" FontSize="12"
-                                           Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,4"/>
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource rtDxCheckedAt}" FontSize="12"
-                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,0"/>
-                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DxCheckedAtText}" FontSize="12"
-                                           FontFamily="Consolas" Foreground="{DynamicResource Text2Brush}"/>
-                            </Grid>
-                            <StackPanel Margin="0,10,0,0" Visibility="{Binding HasDxGpus, Converter={StaticResource Bool2Vis}}">
-                                <TextBlock Style="{StaticResource ColText}" Margin="0,0,0,6" Text="{DynamicResource rtDxGpus}"/>
-                                <ItemsControl ItemsSource="{Binding Gpus}" ItemTemplate="{StaticResource GpuRowTemplate}"/>
-                            </StackPanel>
-                            <ItemsControl ItemsSource="{Binding DxRows}" Margin="0,12,0,0"
-                                          ItemTemplate="{StaticResource RuntimeRowTemplate}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- 本机工具 / 高级修复 -->
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource rtToolsTitle}"/>
-                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource rtLaunchTool}"
-                                        HorizontalAlignment="Right" Command="{Binding LaunchLocalToolCommand}"/>
-                            </Grid>
-                            <Border Style="{StaticResource WarnBadgeStyle}" Padding="12,8" Margin="0,12,0,0"
-                                    Visibility="{Binding RebootPromptVisible, Converter={StaticResource Bool2Vis}}">
-                                <Grid>
-                                    <TextBlock Style="{StaticResource WarnBadgeText}" FontSize="12" TextWrapping="Wrap"
-                                               Text="{DynamicResource rtRebootPrompt}" VerticalAlignment="Center"
-                                               Margin="0,0,150,0"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button Content="{DynamicResource rtRebootNow}" Padding="12,4" Margin="0,0,8,0"
-                                                Foreground="{DynamicResource DangerBrush}" Command="{Binding RebootNowCommand}"/>
-                                        <Button Content="{DynamicResource rtRebootLater}" Padding="12,4"
-                                                Command="{Binding DismissRebootCommand}"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <Grid Margin="0,14,0,0">
-                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="12"
-                                           Text="{DynamicResource rtAdaptersTitle}"/>
-                                <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource rtAdapterAdd}"
-                                        HorizontalAlignment="Right" Command="{Binding AddAdapterCommand}"/>
-                            </Grid>
-                            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0" Text="{DynamicResource rtAdapterNone}"
-                                       Visibility="{Binding HasAdapters, Converter={StaticResource InvBool2Vis}}"/>
-                            <ItemsControl ItemsSource="{Binding Adapters}" Margin="0,8,0,0"
-                                          ItemTemplate="{StaticResource AdapterRowTemplate}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- 安装结果 -->
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14"
-                            Visibility="{Binding HasResults, Converter={StaticResource Bool2Vis}}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitleText}" Text="{DynamicResource rtResultsTitle}"/>
-                            <ItemsControl ItemsSource="{Binding Results}" Margin="0,10,0,0"
-                                          ItemTemplate="{StaticResource ResultRowTemplate}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Grid>
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource RuntimeCardTemplate}"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="{DynamicResource rtSearchEmpty}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource Bool2Vis}}"/>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

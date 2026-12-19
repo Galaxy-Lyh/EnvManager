@@ -9,7 +9,7 @@ namespace EnvManager.Core.RuntimeStacks;
 
 /// <summary>
 /// VC++ 运行库检测(24.3):主套件 2015-2022 以注册表卸载项为主、vcruntime140.dll 文件版本为辅;
-/// x64 结果不能代表 x86。旧版 2005-2013 仅列出已装项(无官方直链,UI 提示手动下载)。
+/// x64 结果不能代表 x86。旧版 2005-2013 已装项从注册表识别,未装项提供微软下载中心安全更新版直链安装。
 /// </summary>
 public static class VCppDetector
 {
@@ -171,11 +171,92 @@ public static class VCppDetector
     }
 
     /// <summary>
-    /// 官方可再发行包固定链接。文档 24.3:固定链接随版本更新,不得硬编码哈希——
-    /// 下载后记录实际哈希与签名。
+    /// 官方可再发行包固定链接(含 2005-2013 旧版 MFC 安全更新版,直链均经微软下载中心核实)。
+    /// 文档 24.3:固定链接随版本更新,不得硬编码哈希——下载后记录实际哈希与签名。
+    /// 旧版包文件名相同(vcredist_x86/x64),本地 FileName 按年份区分避免下载目录互相覆盖。
     /// </summary>
     public static IReadOnlyList<RuntimePackage> VCppPackages() =>
     [
+        new RuntimePackage
+        {
+            ProductId = "vc2005-x64",
+            DisplayName = "Microsoft Visual C++ 2005 Redistributable (x64)",
+            Arch = RuntimeArch.X64,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/8/b/4/8b42259f-5d70-43f4-ac2e-4b208fd8d66a/vcredist_x64.EXE",
+            FileName = "vcredist2005_x64.exe",
+            Arguments = ["/q"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2005-x86",
+            DisplayName = "Microsoft Visual C++ 2005 Redistributable (x86)",
+            Arch = RuntimeArch.X86,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/8/b/4/8b42259f-5d70-43f4-ac2e-4b208fd8d66a/vcredist_x86.EXE",
+            FileName = "vcredist2005_x86.exe",
+            Arguments = ["/q"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2008-x64",
+            DisplayName = "Microsoft Visual C++ 2008 Redistributable (x64)",
+            Arch = RuntimeArch.X64,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/5/d/8/5d8c65cb-c849-4025-8e95-c3966cafd8ae/vcredist_x64.exe",
+            FileName = "vcredist2008_x64.exe",
+            Arguments = ["/q"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2008-x86",
+            DisplayName = "Microsoft Visual C++ 2008 Redistributable (x86)",
+            Arch = RuntimeArch.X86,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/5/d/8/5d8c65cb-c849-4025-8e95-c3966cafd8ae/vcredist_x86.exe",
+            FileName = "vcredist2008_x86.exe",
+            Arguments = ["/q"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2010-x64",
+            DisplayName = "Microsoft Visual C++ 2010 Redistributable (x64)",
+            Arch = RuntimeArch.X64,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/1/6/b/16b06f60-3b20-4ff2-b699-5e9b7962f9ae/VSU_4/vcredist_x64.exe",
+            FileName = "vcredist2010_x64.exe",
+            Arguments = ["/quiet", "/norestart"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2010-x86",
+            DisplayName = "Microsoft Visual C++ 2010 Redistributable (x86)",
+            Arch = RuntimeArch.X86,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/1/6/b/16b06f60-3b20-4ff2-b699-5e9b7962f9ae/VSU_4/vcredist_x86.exe",
+            FileName = "vcredist2010_x86.exe",
+            Arguments = ["/quiet", "/norestart"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2013-x64",
+            DisplayName = "Microsoft Visual C++ 2013 Redistributable (x64)",
+            Arch = RuntimeArch.X64,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/2/e/6/2e61cfa4-993b-4dd4-91da-3737cd5cd6e3/vcredist_x64.exe",
+            FileName = "vcredist2013_x64.exe",
+            Arguments = ["/quiet", "/norestart"],
+        },
+        new RuntimePackage
+        {
+            ProductId = "vc2013-x86",
+            DisplayName = "Microsoft Visual C++ 2013 Redistributable (x86)",
+            Arch = RuntimeArch.X86,
+            Kind = RuntimeKind.VCppLegacy,
+            Url = "https://download.microsoft.com/download/2/e/6/2e61cfa4-993b-4dd4-91da-3737cd5cd6e3/vcredist_x86.exe",
+            FileName = "vcredist2013_x86.exe",
+            Arguments = ["/quiet", "/norestart"],
+        },
         new RuntimePackage
         {
             ProductId = "vc2015-2022-x64",

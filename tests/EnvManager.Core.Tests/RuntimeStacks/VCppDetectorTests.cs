@@ -96,13 +96,19 @@ public class VCppDetectorTests
     public void VCppPackages_FixedLinksNoHash()
     {
         var pkgs = VCppDetector.VCppPackages();
-        Assert.Equal(2, pkgs.Count);
-        var x64 = pkgs.Single(p => p.Arch == RuntimeArch.X64);
+        Assert.Equal(10, pkgs.Count);
+        // 本地文件名必须唯一,避免下载目录互相覆盖
+        Assert.Equal(pkgs.Count, pkgs.Select(p => p.FileName).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        var x64 = pkgs.Single(p => p.ProductId == "vc2015-2022-x64");
         Assert.Equal("https://aka.ms/vc14/vc_redist.x64.exe", x64.Url);
-        Assert.Equal("vc2015-2022-x64", x64.ProductId);
         Assert.Null(x64.ExpectedHashHex);
         Assert.Null(x64.ExpectedHashBase64);
         Assert.Contains("{log}", x64.Arguments);
-        Assert.Contains("vc_redist.x86", pkgs.Single(p => p.Arch == RuntimeArch.X86).Url);
+        Assert.Contains("vc_redist.x86", pkgs.Single(p => p.ProductId == "vc2015-2022-x86").Url);
+        var vc2005 = pkgs.Single(p => p.ProductId == "vc2005-x64");
+        Assert.Contains("download.microsoft.com", vc2005.Url);
+        Assert.Equal("vcredist2005_x64.exe", vc2005.FileName);
+        Assert.Contains("/q", vc2005.Arguments);
+        Assert.Contains("/quiet", pkgs.Single(p => p.ProductId == "vc2010-x64").Arguments);
     }
 }

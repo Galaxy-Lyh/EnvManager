@@ -71,7 +71,7 @@ public class SmokeTests
         Assert.NotNull(_fx.WaitUntil(() => _fx.FindByName("自动更新"), 10000));
         Assert.NotNull(_fx.FindByName("检查更新"));
         Assert.NotNull(_fx.FindByName("修改位置"));
-        Assert.NotNull(_fx.FindByName("启动时检查(每天最多一次)"));
+        Assert.NotNull(_fx.FindByName("每次启动时检查新版本"));
     }
 
     [Fact]
@@ -142,12 +142,12 @@ public class SmokeTests
     }
 
     [Fact]
-    public void T09_运行库页含三个分区()
+    public void T09_运行库页卡片列表()
     {
         _fx.NavigateTo("运行库");
-        // 页面要联网拉 .NET 官方元数据,分区标题渲染可能偏慢;只断言分区标题,不断言行内容
-        Assert.NotNull(_fx.WaitUntil(() => _fx.FindByName(".NET"), 60000));
-        Assert.NotNull(_fx.FindByName("Visual C++"));
-        Assert.NotNull(_fx.FindByName("DirectX"));
+        // 页面要联网拉 .NET 官方元数据,卡片渲染可能偏慢;只断言关键卡片,不断言状态内容
+        Assert.NotNull(_fx.WaitUntil(() => _fx.FindByName("Microsoft Visual C++ 2015-2022 Redistributable"), 60000));
+        Assert.NotNull(_fx.FindByName(".NET Framework 4.8"));
+        Assert.NotNull(_fx.FindByName("全部安装"));
     }
 }
